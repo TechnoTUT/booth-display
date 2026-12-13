@@ -36,6 +36,7 @@ func NewServer(cfg *config.Config, c *core.Client) *Server {
 		}
 	})
 
+	mux.HandleFunc("/api/train", handler.HandleTrain)
 	mux.HandleFunc("/api/status", handler.HandleStatus)
 	mux.HandleFunc("/api/playback", handler.HandlePlayback)
 	mux.HandleFunc("/api/scene/status", handler.HandleSceneStatus)

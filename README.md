@@ -319,19 +319,21 @@ train: # the train display source, see below (every field is optional)
 
 ### Train display
 
-The `train` source (Source: *Train Display*, or the *Train Display* tile in Scenes) draws the destination sign of a Japanese commuter train over the whole canvas: the car number, a no-smoking mark, the service type and destination, the next station, and a scrolling English ticker. Where the train shows its speed, it shows the **BPM of the tempo master deck of [plmux](https://github.com/TechnoTUT/plmux)** in red seven-segment digits (`---` when there is no master deck or plmux cannot be reached). The text is set in the `train:` section of `config.yaml`:
+The `train` source (Source: *Train Display*, or the *Train Display* tile in Scenes) draws the destination sign of a Japanese commuter train over the whole canvas: the car number and a no-smoking mark, the service type and destination, the next station, and a scrolling English ticker. The texts cycle through **kanji, hiragana and English** (4 seconds each by default). Where the train shows its speed, it shows the **BPM of the tempo master deck of [plmux](https://github.com/TechnoTUT/plmux)** in red seven-segment digits (`---` when there is no master deck or plmux cannot be reached).
 
-| Key | Default | Shown as |
-|---|---|---|
-| `car` | `5` | car number (`号車` is added) |
-| `kind` | `かいそくとっきゅう` | service type badge |
-| `destination`, `destination_suffix` | `しんうぬま`, `ゆき` | destination badge |
-| `next_label`, `station_code`, `station_number`, `station` | `つぎは`, `NH`, `13`, `ひがしおかざき` | next station and its number badge |
-| `ticker` | `Higashi-Okazaki (NH13), Chiryu` | scrolling English text |
-| `font_path` | empty | Japanese font file; empty uses Noto Sans CJK Bold (`fonts-noto-cjk`, already in the image) |
-| `plmux_url` | empty | base URL of plmux; the controller follows its `/ws` and reads `masterBpm` of the `state` messages |
+The texts are edited in the Web GUI (Config tab, *Train Display*), or in the `train:` section of `config.yaml`. Each of `kind`, `destination`, `destination_suffix`, `next_label` and `station` has a `kanji`, `hiragana` and `english` text; one left empty shows the kanji (the English suffix is empty on purpose: "For Shin-Unuma").
 
-The controller reconnects to plmux with a backoff, and shows `---` while it is away. The three groups (car number, text, BPM and ticker) are one display wide each, so that no element is cut by a bezel; this assumes three displays. Without a Japanese font, playing the source fails with a message that names the font.
+| Key | Shown as |
+|---|---|
+| `car` | car number (`号車` is added) |
+| `kind`, `destination`, `destination_suffix` | service type badge, destination badge |
+| `next_label`, `station`, `station_code`, `station_number` | the next station and its number badge |
+| `ticker` | scrolling English text |
+| `cycle_sec` | seconds each script stays on screen |
+| `font_path` | Japanese font file; empty uses Noto Sans CJK Bold (`fonts-noto-cjk`, already in the image). Config file only |
+| `plmux_url` | base URL of plmux; the controller follows its `/ws` and reads `masterBpm` of the `state` messages. Config file only, read at startup |
+
+The controller reconnects to plmux with a backoff, and shows `---` while it is away. The three groups (car number and no-smoking mark, text, BPM and ticker) are one display wide each, so that no element is cut by a bezel; this assumes three displays. Without a Japanese font, playing the source fails with a message that names the font.
 
 ---
 

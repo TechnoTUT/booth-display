@@ -5,6 +5,7 @@ import {
   AlertTriangle
 } from 'lucide-vue-next'
 import type { DisplayConfig } from '../types'
+import TrainSettings from './TrainSettings.vue'
 
 defineProps<{
   editableDisplays: DisplayConfig[]
@@ -137,5 +138,7 @@ const emit = defineEmits<{
         </table>
       </div>
     </div>
+
+    <TrainSettings />
   </div>
 </template>

@@ -49,18 +49,28 @@ type PipelineConfig struct {
 	SendRateMbps int `yaml:"send_rate_mbps" json:"send_rate_mbps"`
 }
 
+// Localized is a text in the three scripts the train display cycles through:
+// kanji, hiragana and English. An empty script shows the kanji.
+type Localized struct {
+	Kanji    string `yaml:"kanji" json:"kanji"`
+	Hiragana string `yaml:"hiragana" json:"hiragana"`
+	English  string `yaml:"english" json:"english"`
+}
+
 // TrainConfig is what the train display ("train" source) shows. Empty fields
 // get the defaults of the photo it is modeled on.
 type TrainConfig struct {
-	Car               string `yaml:"car" json:"car"`
-	Kind              string `yaml:"kind" json:"kind"`                             // service type, e.g. "かいそくとっきゅう"
-	Destination       string `yaml:"destination" json:"destination"`               // e.g. "しんうぬま"
-	DestinationSuffix string `yaml:"destination_suffix" json:"destination_suffix"` // e.g. "ゆき"
-	NextLabel         string `yaml:"next_label" json:"next_label"`
-	StationCode       string `yaml:"station_code" json:"station_code"`
-	StationNumber     string `yaml:"station_number" json:"station_number"`
-	Station           string `yaml:"station" json:"station"`
-	Ticker            string `yaml:"ticker" json:"ticker"` // the scrolling English text
+	Car               string    `yaml:"car" json:"car"`
+	Kind              Localized `yaml:"kind" json:"kind"`                             // service type
+	Destination       Localized `yaml:"destination" json:"destination"`               // without the suffix
+	DestinationSuffix Localized `yaml:"destination_suffix" json:"destination_suffix"` // "行", "ゆき"; may be empty in English
+	NextLabel         Localized `yaml:"next_label" json:"next_label"`
+	Station           Localized `yaml:"station" json:"station"` // the next station
+	StationCode       string    `yaml:"station_code" json:"station_code"`
+	StationNumber     string    `yaml:"station_number" json:"station_number"`
+	Ticker            string    `yaml:"ticker" json:"ticker"` // the scrolling English text
+	// CycleSec is how long each script stays on screen.
+	CycleSec float64 `yaml:"cycle_sec" json:"cycle_sec"`
 	// FontPath is a Japanese font file; empty looks for a system Noto Sans CJK.
 	FontPath string `yaml:"font_path" json:"font_path"`
 	// PlmuxURL is the plmux server whose tempo master's BPM is shown, e.g.
@@ -117,22 +127,73 @@ func LoadConfig(path string) (*Config, error) {
 	return cfg, nil
 }
 
+// Limits on what the web UI may set: the text is drawn into bitmaps sized by it.
+const (
+	maxTrainText   = 64
+	maxTrainTicker = 200
+	minCycleSec    = 1
+	maxCycleSec    = 60
+)
+
 func (t *TrainConfig) applyDefaults() {
-	for field, def := range map[*string]string{
-		&t.Car:               "5",
-		&t.Kind:              "かいそくとっきゅう",
-		&t.Destination:       "しんうぬま",
-		&t.DestinationSuffix: "ゆき",
-		&t.NextLabel:         "つぎは",
-		&t.StationCode:       "NH",
-		&t.StationNumber:     "13",
-		&t.Station:           "ひがしおかざき",
-		&t.Ticker:            "Higashi-Okazaki (NH13), Chiryu",
-	} {
+	def := func(field *string, v string) {
 		if *field == "" {
-			*field = def
+			*field = v
 		}
 	}
+	def(&t.Car, "5")
+	def(&t.StationCode, "NH")
+	def(&t.StationNumber, "13")
+	def(&t.Ticker, "Higashi-Okazaki (NH13), Chiryu")
+	for _, l := range []struct {
+		l                *Localized
+		kanji, hira, eng string
+	}{
+		{&t.Kind, "快速特急", "かいそくとっきゅう", "Rapid Limited Express"},
+		{&t.Destination, "新鵜沼", "しんうぬま", "For Shin-Unuma"},
+		{&t.NextLabel, "次は", "つぎは", "Next"},
+		{&t.Station, "東岡崎", "ひがしおかざき", "Higashi-Okazaki"},
+	} {
+		if *l.l == (Localized{}) {
+			*l.l = Localized{l.kanji, l.hira, l.eng}
+		}
+	}
+	// The English suffix is empty on purpose ("For Shin-Unuma"), so only an
+	// entirely empty one gets the default.
+	if t.DestinationSuffix == (Localized{}) {
+		t.DestinationSuffix = Localized{"行", "ゆき", ""}
+	}
+	if t.CycleSec <= 0 {
+		t.CycleSec = 4
+	}
+}
+
+// Validate checks the text a client sends.
+func (t *TrainConfig) Validate() error {
+	for name, v := range map[string]string{
+		"car": t.Car, "station_code": t.StationCode, "station_number": t.StationNumber,
+	} {
+		if n := len([]rune(v)); n > 8 {
+			return fmt.Errorf("%s is too long (%d characters, at most 8)", name, n)
+		}
+	}
+	for name, l := range map[string]Localized{
+		"kind": t.Kind, "destination": t.Destination, "destination_suffix": t.DestinationSuffix,
+		"next_label": t.NextLabel, "station": t.Station,
+	} {
+		for _, v := range []string{l.Kanji, l.Hiragana, l.English} {
+			if n := len([]rune(v)); n > maxTrainText {
+				return fmt.Errorf("%s is too long (%d characters, at most %d)", name, n, maxTrainText)
+			}
+		}
+	}
+	if n := len([]rune(t.Ticker)); n > maxTrainTicker {
+		return fmt.Errorf("ticker is too long (%d characters, at most %d)", n, maxTrainTicker)
+	}
+	if t.CycleSec < minCycleSec || t.CycleSec > maxCycleSec {
+		return fmt.Errorf("cycle_sec must be between %d and %d", minCycleSec, maxCycleSec)
+	}
+	return nil
 }
 
 // GetSnapshot returns a thread-safe copy of the configuration.
@@ -218,6 +279,20 @@ func (c *Config) UpdateMedia(mode, videoFile string) error {
 	if videoFile != "" {
 		c.Media.VideoFile = videoFile
 	}
+	c.mu.Unlock()
+	return c.Save()
+}
+
+// UpdateTrain replaces the text and timing of the train display. The font and
+// the plmux URL are not set from the web UI and are kept.
+func (c *Config) UpdateTrain(t TrainConfig) error {
+	if err := t.Validate(); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	t.FontPath, t.PlmuxURL = c.Train.FontPath, c.Train.PlmuxURL
+	t.applyDefaults()
+	c.Train = t
 	c.mu.Unlock()
 	return c.Save()
 }

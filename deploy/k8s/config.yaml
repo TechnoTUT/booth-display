@@ -44,15 +44,17 @@ pipeline:
     vaapi_device: /dev/dri/renderD128
     send_rate_mbps: 0 # pacing of each display's packets in Mbps; 0 = default (80), -1 = off
 train:
-    # The train display source: a destination sign that shows the BPM of the tempo master deck of plmux
+    # The train display source: a destination sign that cycles through kanji, hiragana and English,
+    # and shows the BPM of the tempo master deck of plmux. Every field is optional; the Web GUI edits the text.
     car: "5"
-    kind: かいそくとっきゅう
-    destination: しんうぬま
-    destination_suffix: ゆき
-    next_label: つぎは
+    kind: {kanji: 快速特急, hiragana: かいそくとっきゅう, english: Rapid Limited Express}
+    destination: {kanji: 新鵜沼, hiragana: しんうぬま, english: For Shin-Unuma}
+    destination_suffix: {kanji: 行, hiragana: ゆき, english: ""}
+    next_label: {kanji: 次は, hiragana: つぎは, english: Next}
+    station: {kanji: 東岡崎, hiragana: ひがしおかざき, english: Higashi-Okazaki}
     station_code: NH
     station_number: "13"
-    station: ひがしおかざき
     ticker: Higashi-Okazaki (NH13), Chiryu
+    cycle_sec: 4 # seconds each script stays on screen
     font_path: "" # a Japanese font file; empty = Noto Sans CJK Bold installed by fonts-noto-cjk
     plmux_url: "" # e.g. http://plmux:8080; empty shows --- instead of the BPM

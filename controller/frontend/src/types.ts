@@ -73,3 +73,25 @@ export interface AssetFile {
   size: number
 }
 
+
+/** A text in the three scripts the train display cycles through. */
+export interface Localized {
+  kanji: string
+  hiragana: string
+  english: string
+}
+
+export interface TrainConfig {
+  car: string
+  kind: Localized
+  destination: Localized
+  destination_suffix: Localized
+  next_label: Localized
+  station: Localized
+  station_code: string
+  station_number: string
+  ticker: string
+  cycle_sec: number
+  font_path: string
+  plmux_url: string
+}

@@ -66,20 +66,52 @@ pub struct PipelineConfig {
     pub send_rate_mbps: i64,
 }
 
+/// A text in the three scripts the train display cycles through. A script
+/// left empty shows the kanji.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Localized {
+    pub kanji: String,
+    pub hiragana: String,
+    pub english: String,
+}
+
+impl Localized {
+    fn new(kanji: &str, hiragana: &str, english: &str) -> Self {
+        Self { kanji: kanji.into(), hiragana: hiragana.into(), english: english.into() }
+    }
+
+    /// The text in script `lang`: 0 kanji, 1 hiragana, 2 English.
+    pub fn get(&self, lang: usize) -> &str {
+        let text = match lang {
+            0 => &self.kanji,
+            1 => &self.hiragana,
+            _ => &self.english,
+        };
+        if text.is_empty() {
+            &self.kanji
+        } else {
+            text
+        }
+    }
+}
+
 /// What the train display (`train` source) shows. The defaults are those of
 /// the photo it is modeled on; `font_path` empty means a system Noto Sans CJK.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct TrainConfig {
     pub car: String,
-    pub kind: String,
-    pub destination: String,
-    pub destination_suffix: String,
-    pub next_label: String,
+    pub kind: Localized,
+    pub destination: Localized,
+    pub destination_suffix: Localized,
+    pub next_label: Localized,
+    pub station: Localized,
     pub station_code: String,
     pub station_number: String,
-    pub station: String,
     pub ticker: String,
+    /// Seconds each script stays on screen: kanji, hiragana, English, again.
+    pub cycle_sec: f64,
     pub font_path: String,
 }
 
@@ -87,14 +119,15 @@ impl Default for TrainConfig {
     fn default() -> Self {
         Self {
             car: "5".into(),
-            kind: "かいそくとっきゅう".into(),
-            destination: "しんうぬま".into(),
-            destination_suffix: "ゆき".into(),
-            next_label: "つぎは".into(),
+            kind: Localized::new("快速特急", "かいそくとっきゅう", "Rapid Limited Express"),
+            destination: Localized::new("新鵜沼", "しんうぬま", "For Shin-Unuma"),
+            destination_suffix: Localized::new("行", "ゆき", ""),
+            next_label: Localized::new("次は", "つぎは", "Next"),
+            station: Localized::new("東岡崎", "ひがしおかざき", "Higashi-Okazaki"),
             station_code: "NH".into(),
             station_number: "13".into(),
-            station: "ひがしおかざき".into(),
             ticker: "Higashi-Okazaki (NH13), Chiryu".into(),
+            cycle_sec: 4.0,
             font_path: String::new(),
         }
     }

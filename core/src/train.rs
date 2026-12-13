@@ -40,8 +40,7 @@ const LED_BOX: Rgb = [38, 20, 18];
 const LED_ON: Rgb = [255, 44, 28];
 const LED_OFF: Rgb = [78, 30, 24];
 const RED: Rgb = [200, 30, 36];
-const OLIVE: Rgb = [186, 170, 40];
-const TEAL: Rgb = [48, 150, 140];
+const OLIVE: Rgb = [158, 170, 70];
 const SUFFIX: Rgb = [62, 72, 160];
 
 /// Ticker speed in pixels per frame.
@@ -181,13 +180,31 @@ impl Typeset {
     }
 
     /// Draws `text` centered in a box, squeezed to fit when it is too wide.
-    fn draw_fit(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb) {
-        let natural = self.width(text, size) as f64;
-        let xs = if natural > w { (w / natural).max(0.35) } else { 1.0 };
+    fn draw_fit(&mut self, s: &mut Surface, text: &str, rect: (f64, f64, f64, f64), size: f32, c: Rgb) {
+        self.draw_fit_aligned(s, text, rect, size, c, true)
+    }
+
+    /// Like `draw_fit`, at the left edge of the box when `center` is false.
+    fn draw_fit_aligned(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb, center: bool) {
+        let mut size = size;
+        let mut natural = self.width(text, size) as f64;
+        let mut xs = 1.0;
+        if natural > w {
+            // Squeeze the letters, as the narrow type of a train's sign is,
+            // down to 60%; beyond that make them smaller.
+            let ratio = w / natural;
+            if ratio >= 0.6 {
+                xs = ratio;
+            } else {
+                xs = 0.6;
+                size *= (ratio / 0.6) as f32;
+                natural = self.width(text, size) as f64;
+            }
+        }
         let shown = natural * xs;
         // Kana and kanji sit about 0.38 em above the baseline at their center.
         let base = y + h / 2.0 + size as f64 * 0.38;
-        self.draw(s, text, x + (w - shown) / 2.0, base, size, xs, c);
+        self.draw(s, text, if center { x + (w - shown) / 2.0 } else { x }, base, size, xs, c);
     }
 }
 
@@ -295,7 +312,9 @@ struct Ticker {
 pub struct Train {
     w: usize,
     h: usize,
-    base: Vec<u8>,
+    /// The static picture in each script: kanji, hiragana, English.
+    layers: Vec<Vec<u8>>,
+    cycle_frames: i64,
     digits: Digits,
     digit_cells: [u8; 3],
     digit_layer: Vec<u8>,
@@ -337,127 +356,175 @@ fn load_font(path: &str) -> anyhow::Result<Arc<Font>> {
     Ok(font)
 }
 
+/// Where the ticker text runs, and how it is set.
+struct TickerPlace {
+    x: usize,
+    y: usize,
+    w: usize,
+    h: usize,
+    size: f32,
+    cell: f64,
+}
+
+/// The scripts the display cycles through.
+const SCRIPTS: usize = 3;
+
+/// The no-smoking mark: a cigarette with a curl of smoke under a red ring and
+/// slash, on a gray tile. `u` is canvas pixels per reference pixel.
+fn no_smoking(s: &mut Surface, x: f64, y: f64, u: f64) {
+    let size = 137.0 * u;
+    s.rrect(x, y, size, size, 8.0 * u, [198, 190, 192]);
+    let (cx, cy) = (x + size / 2.0, y + size / 2.0);
+    // Smoke, behind everything else.
+    let smoke = [232, 228, 230];
+    for (dx, dy, r) in [(14.0, -22.0, 12.0), (24.0, -14.0, 10.0), (8.0, -10.0, 9.0), (18.0, -32.0, 8.0)] {
+        s.ring(cx + dx * u, cy + dy * u, r * u * 0.5, r * u, smoke);
+    }
+    // The cigarette: filter, paper and a glowing tip.
+    s.line((cx - 40.0 * u, cy + 10.0 * u), (cx + 22.0 * u, cy + 5.0 * u), 7.0 * u, [92, 84, 86]);
+    s.line((cx - 40.0 * u, cy + 10.0 * u), (cx - 28.0 * u, cy + 9.0 * u), 7.0 * u, [196, 150, 96]);
+    s.line((cx + 20.0 * u, cy + 5.0 * u), (cx + 26.0 * u, cy + 4.5 * u), 7.0 * u, [220, 90, 50]);
+    let red = [168, 44, 40];
+    s.ring(cx, cy, 48.0 * u, 7.0 * u, red);
+    s.line((cx - 34.0 * u, cy - 34.0 * u), (cx + 34.0 * u, cy + 34.0 * u), 7.0 * u, red);
+}
+
+/// Draws everything that does not move, in script `lang`, and returns where
+/// the BPM digits and the ticker go. The layout follows the reference photo at
+/// u canvas pixels per reference pixel, in three panel-wide groups.
+fn draw_scene(ts: &mut Typeset, s: &mut Surface, cfg: &TrainConfig, lang: usize) -> (Digits, TickerPlace) {
+    let (w, h) = (s.w, s.h);
+    s.fill(NAVY);
+    let u = h as f64 / 276.0;
+    let pw = w as f64 / 3.0;
+    let margin = pw * 0.05;
+    let (row1, row1_h) = (53.0 * u, 75.0 * u);
+    let (row2, row2_h) = (153.0 * u, 62.0 * u);
+
+    // Left: car number, and the no-smoking mark beside it.
+    {
+        let (car_w, car_h) = (85.0 * u, 127.0 * u);
+        let x0 = (pw - 328.0 * u) / 2.0;
+        let car_y = (h as f64 - car_h) / 2.0;
+        s.rrect(x0, car_y, car_w, car_h, 3.0 * u, [224, 224, 228]);
+        ts.draw_fit(s, &cfg.car, (x0, car_y, car_w, car_h), (140.0 * u) as f32, [58, 56, 58]);
+        ts.draw(s, "号車", x0 + 93.0 * u, car_y + 160.0 * u, (40.0 * u) as f32, 1.0, OLIVE);
+        no_smoking(s, x0 + 191.0 * u, (h as f64 - 137.0 * u) / 2.0, u);
+    }
+
+    // Middle: service type, destination, next station.
+    {
+        let x0 = pw + margin;
+        let type_w = 218.0 * u;
+        s.rrect(x0, row1, type_w, row1_h, 8.0 * u, WHITE);
+        ts.draw_fit(s, cfg.kind.get(lang), (x0 + 8.0 * u, row1, type_w - 16.0 * u, row1_h), (46.0 * u) as f32, INK);
+
+        let dx = x0 + type_w + 10.0 * u;
+        let dest_w = pw - 2.0 * margin - type_w - 10.0 * u;
+        s.rrect(dx, row1, dest_w, row1_h, 8.0 * u, WHITE);
+        // English has no suffix, so it must not fall back to the kanji one.
+        let suffix = if lang == 2 { cfg.destination_suffix.english.as_str() } else { cfg.destination_suffix.get(lang) };
+        let suffix_w = if suffix.is_empty() { 0.0 } else { ts.width(suffix, (26.0 * u) as f32) as f64 + 12.0 * u };
+        let text_w = dest_w - suffix_w - 24.0 * u;
+        ts.draw_fit_aligned(s, cfg.destination.get(lang), (dx + 18.0 * u, row1, text_w, row1_h), (52.0 * u) as f32, INK, false);
+        if suffix_w > 0.0 {
+            ts.draw(s, suffix, dx + dest_w - suffix_w, row1 + row1_h - 14.0 * u, (26.0 * u) as f32, 1.0, SUFFIX);
+        }
+
+        let label = cfg.next_label.get(lang);
+        let label_w = ts.width(label, (44.0 * u) as f32) as f64;
+        ts.draw(s, label, x0, row2 + row2_h * 0.72, (44.0 * u) as f32, 1.0, WHITE);
+        let bx = x0 + label_w + 14.0 * u;
+        let bw = 62.0 * u;
+        s.rrect(bx, row2, bw, row2_h, 6.0 * u, WHITE);
+        s.rrect(bx, row2, bw, row2_h / 2.0, 6.0 * u, RED);
+        s.rrect(bx, row2 + row2_h / 4.0, bw, row2_h / 4.0, 0.0, RED);
+        ts.draw_fit(s, &cfg.station_code, (bx, row2, bw, row2_h / 2.0), (26.0 * u) as f32, WHITE);
+        ts.draw_fit(s, &cfg.station_number, (bx, row2 + row2_h / 2.0, bw, row2_h / 2.0), (30.0 * u) as f32, INK);
+        let sx = bx + bw + 14.0 * u;
+        ts.draw_fit_aligned(s, cfg.station.get(lang), (sx, row2 - 12.0 * u, pw + pw - margin - sx, row2_h + 24.0 * u), (84.0 * u) as f32, WHITE, false);
+    }
+
+    // Right: the BPM where the speed would be, and the ticker.
+    let rx = 2.0 * pw + margin;
+    let rw = pw - 2.0 * margin;
+    let head_h = 62.0 * u;
+    s.rrect(rx, row1 - 4.0 * u, rw, head_h, 6.0 * u, GRAY);
+    ts.draw(s, "ただいま", rx + 14.0 * u, row1 - 4.0 * u + head_h * 0.7, (30.0 * u) as f32, 1.0, WHITE);
+    let unit_w = ts.width("BPM", (28.0 * u) as f32) as f64;
+    ts.draw(s, "BPM", rx + rw - unit_w - 14.0 * u, row1 - 4.0 * u + head_h * 0.72, (28.0 * u) as f32, 1.0, WHITE);
+    let box_h = head_h - 10.0 * u;
+    let (cell_w, cell_h) = (box_h * 0.5, box_h * 0.8);
+    let (pad, gap) = (box_h * 0.15, box_h * 0.1);
+    let box_w = pad * 2.0 + cell_w * 3.0 + gap * 2.0;
+    let digits = Digits {
+        x: (rx + rw - unit_w - 28.0 * u - box_w) as usize,
+        y: (row1 - 4.0 * u + 5.0 * u) as usize,
+        box_w: box_w as usize,
+        box_h: box_h as usize,
+        cell_w,
+        cell_h,
+        pad,
+        gap,
+        thick: cell_w * 0.2,
+    };
+
+    let tick_y = row1 - 4.0 * u + head_h + 4.0 * u;
+    let tick_h = row2 + row2_h - tick_y;
+    s.rrect(rx, tick_y, rw, tick_h, 4.0 * u, WHITE);
+    let inset = 6.0 * u;
+    let place = TickerPlace {
+        x: (rx + inset) as usize,
+        y: (tick_y + inset) as usize,
+        w: (rw - 2.0 * inset) as usize,
+        h: (tick_h - 2.0 * inset) as usize,
+        size: (tick_h * 0.72) as f32,
+        cell: tick_h * 0.46,
+    };
+    (digits, place)
+}
+
 impl Train {
     pub fn new(canvas: Canvas, cfg: &TrainConfig, bpm: BpmHandle) -> anyhow::Result<Self> {
         let font = load_font(&cfg.font_path)?;
         let mut ts = Typeset { font, cache: HashMap::new() };
         let (w, h) = (canvas.width, canvas.height);
-        let mut base = vec![0u8; w * h * 4];
-        let mut s = Surface { buf: &mut base, w, h };
-        s.fill(NAVY);
 
-        // The layout follows the reference photo at u canvas pixels per
-        // reference pixel, in three panel-wide groups.
-        let u = h as f64 / 276.0;
-        let pw = w as f64 / 3.0;
-        let margin = pw * 0.05;
-        let (row1, row1_h) = (53.0 * u, 75.0 * u);
-        let (row2, row2_h) = (153.0 * u, 62.0 * u);
-
-        // Left: car number and no-smoking mark.
-        {
-            let (car_w, icon) = (82.0 * u, 135.0 * u);
-            let gap = 40.0 * u;
-            let group = car_w + 30.0 * u + gap + icon;
-            let x0 = (pw - group) / 2.0;
-            let car_y = row1 + 10.0 * u;
-            s.rrect(x0, car_y, car_w, 72.0 * u, 5.0 * u, [30, 30, 36]);
-            s.rrect(x0 + 3.0 * u, car_y + 3.0 * u, car_w - 6.0 * u, 66.0 * u, 3.0 * u, WHITE);
-            ts.draw_fit(&mut s, &cfg.car, (x0, car_y, car_w, 72.0 * u), (62.0 * u) as f32, [20, 20, 24]);
-            ts.draw(&mut s, "号車", x0 + car_w + 4.0 * u, car_y + 72.0 * u + 22.0 * u, (26.0 * u) as f32, 1.0, OLIVE);
-
-            let ix = x0 + car_w + 30.0 * u + gap;
-            let iy = row1 - 5.0 * u;
-            s.rrect(ix, iy, icon, icon, 8.0 * u, [212, 205, 196]);
-            let (cx, cy) = (ix + icon / 2.0, iy + icon / 2.0);
-            // A cigarette with a wisp of smoke, under the red ring and slash.
-            s.line((cx - 38.0 * u, cy + 14.0 * u), (cx + 30.0 * u, cy - 14.0 * u), 9.0 * u, [96, 90, 86]);
-            s.line((cx + 20.0 * u, cy - 36.0 * u), (cx + 26.0 * u, cy - 56.0 * u), 3.0 * u, [150, 144, 140]);
-            s.ring(cx, cy, 50.0 * u, 9.0 * u, RED);
-            s.line((cx - 35.0 * u, cy - 35.0 * u), (cx + 35.0 * u, cy + 35.0 * u), 9.0 * u, RED);
+        let mut layers = Vec::with_capacity(SCRIPTS);
+        let mut geometry = None;
+        for lang in 0..SCRIPTS {
+            let mut base = vec![0u8; w * h * 4];
+            let mut s = Surface { buf: &mut base, w, h };
+            let g = draw_scene(&mut ts, &mut s, cfg, lang);
+            geometry.get_or_insert(g);
+            layers.push(base);
         }
+        let (digits, place) = geometry.expect("at least one script");
 
-        // Middle: service type, destination, next station.
-        {
-            let x0 = pw + margin;
-            let type_w = 218.0 * u;
-            s.rrect(x0, row1, type_w, row1_h, 8.0 * u, WHITE);
-            ts.draw_fit(&mut s, &cfg.kind, (x0 + 8.0 * u, row1, type_w - 16.0 * u, row1_h), (46.0 * u) as f32, INK);
-
-            let dx = x0 + type_w + 10.0 * u;
-            let dest_w = pw - 2.0 * margin - type_w - 10.0 * u;
-            s.rrect(dx, row1, dest_w, row1_h, 8.0 * u, WHITE);
-            let mark = row1_h * 0.62;
-            s.rrect(dx + 12.0 * u, row1 + (row1_h - mark) / 2.0, mark, mark, 5.0 * u, TEAL);
-            let suffix_w = ts.width(&cfg.destination_suffix, (26.0 * u) as f32) as f64;
-            let text_x = dx + 12.0 * u + mark + 12.0 * u;
-            let text_w = dest_w - (text_x - dx) - suffix_w - 24.0 * u;
-            ts.draw_fit(&mut s, &cfg.destination, (text_x, row1, text_w, row1_h), (52.0 * u) as f32, INK);
-            ts.draw(&mut s, &cfg.destination_suffix, dx + dest_w - suffix_w - 12.0 * u, row1 + row1_h - 14.0 * u, (26.0 * u) as f32, 1.0, SUFFIX);
-
-            let label_w = ts.width(&cfg.next_label, (44.0 * u) as f32) as f64;
-            ts.draw(&mut s, &cfg.next_label, x0, row2 + row2_h * 0.72, (44.0 * u) as f32, 1.0, WHITE);
-            let bx = x0 + label_w + 14.0 * u;
-            let bw = 62.0 * u;
-            s.rrect(bx, row2, bw, row2_h, 6.0 * u, WHITE);
-            s.rrect(bx, row2, bw, row2_h / 2.0, 6.0 * u, RED);
-            s.rrect(bx, row2 + row2_h / 4.0, bw, row2_h / 4.0, 0.0, RED);
-            ts.draw_fit(&mut s, &cfg.station_code, (bx, row2, bw, row2_h / 2.0), (26.0 * u) as f32, WHITE);
-            ts.draw_fit(&mut s, &cfg.station_number, (bx, row2 + row2_h / 2.0, bw, row2_h / 2.0), (30.0 * u) as f32, INK);
-            let sx = bx + bw + 14.0 * u;
-            ts.draw_fit(&mut s, &cfg.station, (sx, row2 - 12.0 * u, pw + pw - margin - sx, row2_h + 24.0 * u), (84.0 * u) as f32, WHITE);
-        }
-
-        // Right: the BPM where the speed would be, and the ticker.
-        let rx = 2.0 * pw + margin;
-        let rw = pw - 2.0 * margin;
-        let head_h = 62.0 * u;
-        s.rrect(rx, row1 - 4.0 * u, rw, head_h, 6.0 * u, GRAY);
-        ts.draw(&mut s, "ただいま", rx + 14.0 * u, row1 - 4.0 * u + head_h * 0.7, (30.0 * u) as f32, 1.0, WHITE);
-        let unit_w = ts.width("BPM", (28.0 * u) as f32) as f64;
-        ts.draw(&mut s, "BPM", rx + rw - unit_w - 14.0 * u, row1 - 4.0 * u + head_h * 0.72, (28.0 * u) as f32, 1.0, WHITE);
-        let box_h = head_h - 10.0 * u;
-        let (cell_w, cell_h) = (box_h * 0.5, box_h * 0.8);
-        let (pad, gap) = (box_h * 0.15, box_h * 0.1);
-        let box_w = pad * 2.0 + cell_w * 3.0 + gap * 2.0;
-        let digits = Digits {
-            x: (rx + rw - unit_w - 28.0 * u - box_w) as usize,
-            y: (row1 - 4.0 * u + 5.0 * u) as usize,
-            box_w: box_w as usize,
-            box_h: box_h as usize,
-            cell_w,
-            cell_h,
-            pad,
-            gap,
-            thick: cell_w * 0.2,
-        };
-
-        let tick_y = row1 - 4.0 * u + head_h + 4.0 * u;
-        let tick_h = row2 + row2_h - tick_y;
-        s.rrect(rx, tick_y, rw, tick_h, 4.0 * u, WHITE);
-        let (size, cell) = ((tick_h * 0.72) as f32, tick_h * 0.46);
-        let text_w = (cell * cfg.ticker.chars().count() as f64).ceil() as usize;
-        let inset = 6.0 * u;
-        let (tw, th) = (text_w.max(1), (tick_h - 2.0 * inset) as usize);
+        let text_w = (place.cell * cfg.ticker.chars().count() as f64).ceil() as usize;
+        let (tw, th) = (text_w.max(1), place.h);
         let mut bits = vec![0u8; tw * th * 4];
         {
             let mut t = Surface { buf: &mut bits, w: tw, h: th };
             t.fill(WHITE);
-            ts.draw_mono(&mut t, &cfg.ticker, 0.0, th as f64 * 0.74, size, cell, INK);
+            ts.draw_mono(&mut t, &cfg.ticker, 0.0, th as f64 * 0.74, place.size, place.cell, INK);
         }
-        let ticker = Ticker { x: (rx + inset) as usize, y: (tick_y + inset) as usize, w: (rw - 2.0 * inset) as usize, h: th, text_w: tw, bits };
+        let ticker = Ticker { x: place.x, y: place.y, w: place.w, h: th, text_w: tw, bits };
 
         let cells = digit_cells(bpm.load(Ordering::Relaxed));
         let digit_layer = digits.render(cells);
-        Ok(Self { w, h, base, digits, digit_cells: cells, digit_layer, ticker, bpm, frame_idx: 0 })
+        let cycle_frames = ((cfg.cycle_sec.max(0.5) * canvas.fps as f64) as i64).max(1);
+        Ok(Self { w, h, layers, cycle_frames, digits, digit_cells: cells, digit_layer, ticker, bpm, frame_idx: 0 })
     }
 
     /// Writes the next frame into `frame` (width*height*4 bytes).
     pub fn render(&mut self, frame: &mut [u8]) {
-        if frame.len() < self.base.len() {
+        let phase = (self.frame_idx / self.cycle_frames) as usize % SCRIPTS;
+        let base = &self.layers[phase];
+        if frame.len() < base.len() {
             return;
         }
-        frame[..self.base.len()].copy_from_slice(&self.base);
+        frame[..base.len()].copy_from_slice(base);
 
         let cells = digit_cells(self.bpm.load(Ordering::Relaxed));
         if cells != self.digit_cells {
@@ -565,14 +632,24 @@ mod tests {
         let lit = digits(&b).chunks_exact(4).filter(|p| p[2] == LED_ON[0] && p[1] == LED_ON[1]).count();
         assert!(lit > 500, "lit segments are drawn ({lit} px)");
 
+        // The display cycles through kanji, hiragana and English.
+        assert_ne!(train.layers[0], train.layers[1]);
+        assert_ne!(train.layers[1], train.layers[2]);
+        let mut shown = Vec::new();
+        for script in 0..SCRIPTS * 2 {
+            train.frame_idx = train.cycle_frames * script as i64;
+            train.render(&mut b);
+            shown.push(b[..canvas.frame_size()].to_vec());
+            assert_eq!(shown.last().map(|f| f[1000]), Some(train.layers[script % SCRIPTS][1000]));
+        }
+
         if let Ok(path) = std::env::var("TRAIN_PREVIEW_OUT") {
-            for _ in 0..170 {
-                train.render(&mut b);
+            for (n, frame) in shown.iter().take(SCRIPTS).enumerate() {
+                let mut jpg = Vec::new();
+                let rgb: Vec<u8> = frame.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0]]).collect();
+                jpeg_encoder::Encoder::new(&mut jpg, 90).encode(&rgb, 5760, 540, jpeg_encoder::ColorType::Rgb).unwrap();
+                std::fs::write(format!("{path}.{n}.jpg"), jpg).unwrap();
             }
-            let mut jpg = Vec::new();
-            let rgb: Vec<u8> = b.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0]]).collect();
-            jpeg_encoder::Encoder::new(&mut jpg, 90).encode(&rgb, 5760, 540, jpeg_encoder::ColorType::Rgb).unwrap();
-            std::fs::write(path, jpg).unwrap();
         }
     }
 }
