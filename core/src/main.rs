@@ -28,12 +28,13 @@ mod protocol;
 mod scale;
 mod sender;
 mod testpattern;
+mod train;
 mod vaapi;
 mod vaenc;
 mod x264;
 mod x264enc;
 
-use config::{CanvasConfig, DisplayConfig, PipelineConfig};
+use config::{CanvasConfig, DisplayConfig, PipelineConfig, TrainConfig};
 use engine::Engine;
 use mixer::Transition;
 use serde::Deserialize;
@@ -45,6 +46,7 @@ use std::time::Duration;
 const STATUS_INTERVAL: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Deserialize)]
+#[allow(clippy::large_enum_variant)] // one command per line: never in bulk
 #[serde(tag = "cmd", rename_all = "snake_case")]
 enum Command {
     Configure {
@@ -54,6 +56,8 @@ enum Command {
         displays: Vec<DisplayConfig>,
         #[serde(default)]
         pipeline: PipelineConfig,
+        #[serde(default)]
+        train: TrainConfig,
     },
     Start {
         #[serde(default)]
@@ -71,6 +75,12 @@ enum Command {
         transition: Option<Transition>,
         #[serde(default)]
         duration_ms: u64,
+    },
+    /// The BPM for the train display (0 or absent: none). Sent at the rate it
+    /// changes, so it gets no status event.
+    Bpm {
+        #[serde(default)]
+        bpm: f64,
     },
     /// List NDI sources (may take a few seconds right after startup).
     Discover,
@@ -127,6 +137,7 @@ fn run_engine() {
         libc::mallopt(libc::M_TRIM_THRESHOLD, 4 << 20);
     }
     let engine = Arc::new(Mutex::new(Engine::new()));
+    let bpm = engine.lock().unwrap().bpm_handle();
     {
         let engine = engine.clone();
         std::thread::Builder::new()
@@ -164,8 +175,13 @@ fn run_engine() {
                 });
                 continue;
             }
-            Command::Configure { canvas, displays, pipeline } => {
-                engine.lock().unwrap().configure(canvas, displays, pipeline).map(|_| json!({}))
+            Command::Bpm { bpm: value } => {
+                bpm.store(train::encode_bpm(value), std::sync::atomic::Ordering::Relaxed);
+                reply(id, Ok(json!({})));
+                continue;
+            }
+            Command::Configure { canvas, displays, pipeline, train } => {
+                engine.lock().unwrap().configure(canvas, displays, pipeline, train).map(|_| json!({}))
             }
             Command::Start { mode, target } => engine.lock().unwrap().start(&mode, &target).map(|_| json!({})),
             Command::Stop => {

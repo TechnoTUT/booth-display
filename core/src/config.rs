@@ -66,6 +66,40 @@ pub struct PipelineConfig {
     pub send_rate_mbps: i64,
 }
 
+/// What the train display (`train` source) shows. The defaults are those of
+/// the photo it is modeled on; `font_path` empty means a system Noto Sans CJK.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct TrainConfig {
+    pub car: String,
+    pub kind: String,
+    pub destination: String,
+    pub destination_suffix: String,
+    pub next_label: String,
+    pub station_code: String,
+    pub station_number: String,
+    pub station: String,
+    pub ticker: String,
+    pub font_path: String,
+}
+
+impl Default for TrainConfig {
+    fn default() -> Self {
+        Self {
+            car: "5".into(),
+            kind: "かいそくとっきゅう".into(),
+            destination: "しんうぬま".into(),
+            destination_suffix: "ゆき".into(),
+            next_label: "つぎは".into(),
+            station_code: "NH".into(),
+            station_number: "13".into(),
+            station: "ひがしおかざき".into(),
+            ticker: "Higashi-Okazaki (NH13), Chiryu".into(),
+            font_path: String::new(),
+        }
+    }
+}
+
 /// Default pacing: a little under a 100BASE-TX display link.
 pub const DEFAULT_SEND_RATE_MBPS: i64 = 80;
 

@@ -16,6 +16,7 @@ path = "src/main.rs"
 ndi = { path = "../moip-engine/ndi" }
 anyhow = "1"
 crossbeam-channel = "0.5"
+fontdue = "0.9"
 jpeg-encoder = "0.6"
 libc = "0.2"
 libloading = "0.9"
