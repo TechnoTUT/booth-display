@@ -11,7 +11,7 @@ import type { PipelineStatus, NDISourceItem, DisplayMetrics } from '../types'
 defineProps<{
   pipeline: PipelineStatus
   isActionLoading: boolean
-  selectedMode: 'testpattern' | 'rainbow' | 'logo' | 'video' | 'ndi'
+  selectedMode: 'testpattern' | 'rainbow' | 'logo' | 'train' | 'video' | 'ndi'
   videoFilePath: string
   selectedNdiSource: string
   ndiSources: NDISourceItem[]
@@ -24,7 +24,7 @@ const emit = defineEmits<{
   (e: 'play'): void
   (e: 'stop'): void
   (e: 'fetchNdiSources'): void
-  (e: 'update:selectedMode', val: 'testpattern' | 'rainbow' | 'logo' | 'video' | 'ndi'): void
+  (e: 'update:selectedMode', val: 'testpattern' | 'rainbow' | 'logo' | 'train' | 'video' | 'ndi'): void
   (e: 'update:videoFilePath', val: string): void
   (e: 'update:selectedNdiSource', val: string): void
 }>()
@@ -79,6 +79,7 @@ const emit = defineEmits<{
             <option value="testpattern">Color Bars (SMPTE & Boundary Guide)</option>
             <option value="rainbow">Rainbow Motion (Dynamic Multi-Color Pattern)</option>
             <option value="logo">TechnoTUT Logo (Continuous Tiled Crawl)</option>
+            <option value="train">Train Display (Destination Sign with BPM)</option>
             <option value="video">Local Video File (MP4 / H.264)</option>
             <option value="ndi">NDI Video Source (Network Stream)</option>
           </select>
