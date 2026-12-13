@@ -44,7 +44,7 @@ struct State {
     canvas: Canvas,
     test_pattern: TestPattern,
     logo: Logo,
-    /// Built when the train display is first switched to (it loads a font).
+    /// Built when switched to (it loads a font), see `build_train`.
     train: Option<Train>,
     train_cfg: TrainConfig,
     bpm: BpmHandle,
@@ -106,15 +106,6 @@ impl State {
             return Some(n.notifier());
         }
         self.ff.as_ref().filter(|_| shown("video") || shown("rainbow")).map(|f| f.notifier())
-    }
-
-    /// Builds the train display if it is not there yet. Fails when the font
-    /// cannot be loaded, so a switch to it reports why.
-    fn ensure_train(&mut self) -> anyhow::Result<()> {
-        if self.train.is_none() {
-            self.train = Some(Train::new(self.canvas, &self.train_cfg, self.bpm.clone())?);
-        }
-        Ok(())
     }
 
     fn finish_transition(&mut self) {
@@ -212,24 +203,47 @@ impl Mixer {
         st.test_pattern = TestPattern::new(st.canvas, displays);
     }
 
-    /// Sets what the train display shows and where its BPM comes from. A train
-    /// display on screen is rebuilt, and kept as it is when that fails.
-    pub fn set_train(&self, cfg: TrainConfig, bpm: BpmHandle) {
-        let mut st = self.inner.state.lock().unwrap();
-        st.train_cfg = cfg;
-        st.bpm = bpm;
-        let shown = st.active_source == "train" || st.next_source == "train";
-        let old = st.train.take();
-        if old.is_some() || shown {
-            if let Err(e) = st.ensure_train() {
-                st.train = old;
-                eprintln!("[mixer] train display not updated: {e:#}");
+    /// Builds the train display for the current settings, outside the state
+    /// lock: loading the font takes up to a second, which would stall every
+    /// frame. None when there is one already, unless `force`.
+    fn build_train(&self, force: bool) -> anyhow::Result<Option<Train>> {
+        let (canvas, cfg, bpm) = {
+            let st = self.inner.state.lock().unwrap();
+            if st.train.is_some() && !force {
+                return Ok(None);
             }
+            (st.canvas, st.train_cfg.clone(), st.bpm.clone())
+        };
+        Train::new(canvas, &cfg, bpm).map(Some)
+    }
+
+    /// Sets what the train display shows and where its BPM comes from. One on
+    /// screen is rebuilt, and kept as it is when that fails; otherwise it is
+    /// dropped and built again when next switched to.
+    pub fn set_train(&self, cfg: TrainConfig, bpm: BpmHandle) {
+        let shown = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.train_cfg = cfg;
+            st.bpm = bpm;
+            let shown = st.active_source == "train" || st.next_source == "train";
+            if !shown {
+                st.train = None;
+            }
+            shown
+        };
+        if !shown {
+            return;
+        }
+        // The old display stays on screen until the new one is ready.
+        match self.build_train(true) {
+            Ok(new) => self.inner.state.lock().unwrap().train = new,
+            Err(e) => eprintln!("[mixer] train display not updated: {e:#}"),
         }
     }
 
     /// Starts a transition to a new source.
     pub fn switch_source(&self, source_type: &str, target: &str, trans: Transition, duration_ms: u64) -> anyhow::Result<()> {
+        let train = if source_type == "train" { self.build_train(false)? } else { None };
         let mut st = self.inner.state.lock().unwrap();
         let duration_ms = if duration_ms == 0 { 500 } else { duration_ms };
 
@@ -272,7 +286,10 @@ impl Mixer {
                 ("logo", "technotut")
             }
             "train" => {
-                st.ensure_train()?;
+                if train.is_some() {
+                    st.train = train;
+                }
+                anyhow::ensure!(st.train.is_some(), "the train display was dropped while switching to it");
                 st.stop_external();
                 ("train", "plmux")
             }
@@ -413,7 +430,10 @@ mod tests {
         assert!(err.to_string().contains("/nonexistent/font.ttf"), "{err}");
         assert_eq!(m.status().active_source, "testpattern", "a failed switch changes nothing");
 
-        let Some(font) = crate::train::DEFAULT_FONT_PATHS.iter().find(|p| std::path::Path::new(p).exists()).map(|p| p.to_string()).or_else(|| std::env::var("TRAIN_TEST_FONT").ok()) else {
+        let Some(font) = std::env::var("TRAIN_TEST_FONT")
+            .ok()
+            .or_else(|| crate::train::DEFAULT_FONT_PATHS.iter().find(|p| std::path::Path::new(p).exists()).map(|p| p.to_string()))
+        else {
             eprintln!("skipping: no Japanese font (set TRAIN_TEST_FONT)");
             return;
         };

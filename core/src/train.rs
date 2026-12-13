@@ -16,7 +16,7 @@ use crate::config::{Canvas, TrainConfig};
 use fontdue::{Font, FontSettings};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// The BPM to show, times 100. 0 means there is none (no master deck, or no
 /// connection to plmux), shown as `---`.
@@ -35,7 +35,7 @@ type Rgb = [u8; 3];
 const NAVY: Rgb = [22, 38, 58];
 const WHITE: Rgb = [243, 243, 246];
 const INK: Rgb = [24, 30, 56];
-const GRAY: Rgb = [143, 145, 154];
+const GRAY: Rgb = [112, 114, 124];
 const LED_BOX: Rgb = [38, 20, 18];
 const LED_ON: Rgb = [255, 44, 28];
 const LED_OFF: Rgb = [78, 30, 24];
@@ -121,7 +121,7 @@ struct Glyph {
 /// Text drawing with one font. Glyphs can be squeezed horizontally, as the
 /// narrow letters of a train's LED sign are, to fit a badge.
 struct Typeset {
-    font: Font,
+    font: Arc<Font>,
     cache: HashMap<(char, u32), Arc<Glyph>>,
 }
 
@@ -312,7 +312,11 @@ pub const DEFAULT_FONT_PATHS: &[&str] = &[
     "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
 ];
 
-fn load_font(path: &str) -> anyhow::Result<Font> {
+/// The last font loaded: parsing a full CJK font takes most of a second, and
+/// the display is rebuilt whenever the configuration is applied.
+static FONT_CACHE: Mutex<Option<(String, Arc<Font>)>> = Mutex::new(None);
+
+fn load_font(path: &str) -> anyhow::Result<Arc<Font>> {
     let path = if path.is_empty() {
         DEFAULT_FONT_PATHS.iter().find(|p| std::path::Path::new(p).exists()).copied().ok_or_else(|| {
             anyhow::anyhow!("no Japanese font found: install fonts-noto-cjk or set train.font_path in config.yaml")
@@ -320,8 +324,17 @@ fn load_font(path: &str) -> anyhow::Result<Font> {
     } else {
         path
     };
+    if let Some((cached, font)) = FONT_CACHE.lock().unwrap().as_ref() {
+        if cached == path {
+            return Ok(font.clone());
+        }
+    }
     let data = std::fs::read(path).map_err(|e| anyhow::anyhow!("cannot read the train display font {path}: {e}"))?;
-    Font::from_bytes(data, FontSettings::default()).map_err(|e| anyhow::anyhow!("cannot parse the train display font {path}: {e}"))
+    let font = Font::from_bytes(data, FontSettings::default())
+        .map_err(|e| anyhow::anyhow!("cannot parse the train display font {path}: {e}"))?;
+    let font = Arc::new(font);
+    *FONT_CACHE.lock().unwrap() = Some((path.to_string(), font.clone()));
+    Ok(font)
 }
 
 impl Train {
@@ -400,7 +413,7 @@ impl Train {
         let rw = pw - 2.0 * margin;
         let head_h = 62.0 * u;
         s.rrect(rx, row1 - 4.0 * u, rw, head_h, 6.0 * u, GRAY);
-        ts.draw(&mut s, "ただいま", rx + 14.0 * u, row1 - 4.0 * u + head_h * 0.7, (30.0 * u) as f32, 1.0, INK);
+        ts.draw(&mut s, "ただいま", rx + 14.0 * u, row1 - 4.0 * u + head_h * 0.7, (30.0 * u) as f32, 1.0, WHITE);
         let unit_w = ts.width("BPM", (28.0 * u) as f32) as f64;
         ts.draw(&mut s, "BPM", rx + rw - unit_w - 14.0 * u, row1 - 4.0 * u + head_h * 0.72, (28.0 * u) as f32, 1.0, WHITE);
         let box_h = head_h - 10.0 * u;
@@ -529,7 +542,9 @@ mod tests {
         };
         let canvas = Canvas { width: 5760, height: 540, fps: 30 };
         let bpm = BpmHandle::default();
+        let started = std::time::Instant::now();
         let mut train = Train::new(canvas, &config(&font), bpm.clone()).unwrap();
+        eprintln!("Train::new took {:?} with {font}", started.elapsed());
         let mut a = vec![0u8; canvas.frame_size()];
         let mut b = a.clone();
 

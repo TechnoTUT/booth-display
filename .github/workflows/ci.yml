@@ -47,7 +47,11 @@ jobs:
         run: npm ci --prefix controller/frontend
 
       # The Go controller embeds the frontend build, so it is built first.
+      # TRAIN_TEST_FONT makes the train display tests fail, not skip, when the
+      # font is missing.
       - name: Build and test
+        env:
+          TRAIN_TEST_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
         run: make build-frontend test
 
       # Report only: shared runners are too noisy to fail a build on a number.
