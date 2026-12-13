@@ -49,12 +49,32 @@ type PipelineConfig struct {
 	SendRateMbps int `yaml:"send_rate_mbps" json:"send_rate_mbps"`
 }
 
+// TrainConfig is what the train display ("train" source) shows. Empty fields
+// get the defaults of the photo it is modeled on.
+type TrainConfig struct {
+	Car               string `yaml:"car" json:"car"`
+	Kind              string `yaml:"kind" json:"kind"`                             // service type, e.g. "かいそくとっきゅう"
+	Destination       string `yaml:"destination" json:"destination"`               // e.g. "しんうぬま"
+	DestinationSuffix string `yaml:"destination_suffix" json:"destination_suffix"` // e.g. "ゆき"
+	NextLabel         string `yaml:"next_label" json:"next_label"`
+	StationCode       string `yaml:"station_code" json:"station_code"`
+	StationNumber     string `yaml:"station_number" json:"station_number"`
+	Station           string `yaml:"station" json:"station"`
+	Ticker            string `yaml:"ticker" json:"ticker"` // the scrolling English text
+	// FontPath is a Japanese font file; empty looks for a system Noto Sans CJK.
+	FontPath string `yaml:"font_path" json:"font_path"`
+	// PlmuxURL is the plmux server whose tempo master's BPM is shown, e.g.
+	// "http://plmux:8080". Empty shows dashes.
+	PlmuxURL string `yaml:"plmux_url" json:"plmux_url"`
+}
+
 type Config struct {
 	Server   ServerConfig    `yaml:"server" json:"server"`
 	Canvas   CanvasConfig    `yaml:"canvas" json:"canvas"`
 	Displays []DisplayConfig `yaml:"displays" json:"displays"`
 	Media    MediaConfig     `yaml:"media" json:"media"`
 	Pipeline PipelineConfig  `yaml:"pipeline" json:"pipeline"`
+	Train    TrainConfig     `yaml:"train" json:"train"`
 
 	filePath string       `yaml:"-" json:"-"`
 	mu       sync.RWMutex `yaml:"-" json:"-"`
@@ -92,7 +112,27 @@ func LoadConfig(path string) (*Config, error) {
 		cfg.Pipeline.VAAPIDevice = "/dev/dri/renderD128"
 	}
 
+	cfg.Train.applyDefaults()
+
 	return cfg, nil
+}
+
+func (t *TrainConfig) applyDefaults() {
+	for field, def := range map[*string]string{
+		&t.Car:               "5",
+		&t.Kind:              "かいそくとっきゅう",
+		&t.Destination:       "しんうぬま",
+		&t.DestinationSuffix: "ゆき",
+		&t.NextLabel:         "つぎは",
+		&t.StationCode:       "NH",
+		&t.StationNumber:     "13",
+		&t.Station:           "ひがしおかざき",
+		&t.Ticker:            "Higashi-Okazaki (NH13), Chiryu",
+	} {
+		if *field == "" {
+			*field = def
+		}
+	}
 }
 
 // GetSnapshot returns a thread-safe copy of the configuration.
@@ -109,6 +149,7 @@ func (c *Config) GetSnapshot() Config {
 		Displays: displays,
 		Media:    c.Media,
 		Pipeline: c.Pipeline,
+		Train:    c.Train,
 		filePath: c.filePath,
 	}
 }

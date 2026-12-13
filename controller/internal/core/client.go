@@ -64,6 +64,7 @@ type Client struct {
 	// Replayed after a restart.
 	configure map[string]any
 	playing   map[string]any // the last start/switch, nil when stopped
+	bpm       map[string]any // the last BPM for the train display, nil when never set
 
 	statusMu sync.RWMutex
 	status   Status
@@ -162,11 +163,16 @@ func (c *Client) supervise(p *process) {
 			log.Printf("[core] %v", err)
 		}
 		c.mu.Lock()
-		cfg, playing := c.configure, c.playing
+		cfg, playing, bpm := c.configure, c.playing, c.bpm
 		c.mu.Unlock()
 		if cfg != nil {
 			if _, err := c.request(cfg, commandTimeout); err != nil {
 				log.Printf("[core] restoring configuration failed: %v", err)
+			}
+		}
+		if bpm != nil {
+			if _, err := c.request(bpm, commandTimeout); err != nil {
+				log.Printf("[core] restoring the BPM failed: %v", err)
 			}
 		}
 		if playing != nil {
@@ -296,7 +302,7 @@ func (c *Client) request(cmd map[string]any, timeout time.Duration) (reply, erro
 // Configure sends the canvas, display and encoder settings.
 func (c *Client) Configure(cfg *config.Config) error {
 	snap := cfg.GetSnapshot()
-	cmd := map[string]any{"cmd": "configure", "canvas": snap.Canvas, "displays": snap.Displays, "pipeline": snap.Pipeline}
+	cmd := map[string]any{"cmd": "configure", "canvas": snap.Canvas, "displays": snap.Displays, "pipeline": snap.Pipeline, "train": snap.Train}
 	c.mu.Lock()
 	c.configure = cmd
 	c.mu.Unlock()
@@ -304,7 +310,7 @@ func (c *Client) Configure(cfg *config.Config) error {
 	return err
 }
 
-// Play starts streaming mode ("testpattern", "logo", "rainbow", "video", "ndi") to all displays.
+// Play starts streaming mode ("testpattern", "logo", "rainbow", "train", "video", "ndi") to all displays.
 func (c *Client) Play(mode, target string) error {
 	cmd := map[string]any{"cmd": "start", "mode": mode, "target": target}
 	_, err := c.request(cmd, commandTimeout)
@@ -313,6 +319,20 @@ func (c *Client) Play(mode, target string) error {
 		c.playing = cmd
 	}
 	c.mu.Unlock()
+	return err
+}
+
+// SetBPM sets the BPM shown by the train display; 0 shows dashes. It is sent
+// again after the core restarts.
+func (c *Client) SetBPM(bpm float64) error {
+	cmd := map[string]any{"cmd": "bpm", "bpm": bpm}
+	c.mu.Lock()
+	c.bpm = cmd
+	c.mu.Unlock()
+	_, err := c.request(cmd, commandTimeout)
+	if errors.Is(err, ErrNotRunning) {
+		return nil // the restart sends it
+	}
 	return err
 }
 

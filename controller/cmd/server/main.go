@@ -12,6 +12,7 @@ import (
 	"booth-display/controller/internal/api"
 	"booth-display/controller/internal/config"
 	"booth-display/controller/internal/core"
+	"booth-display/controller/internal/plmux"
 )
 
 func main() {
@@ -61,6 +62,22 @@ func main() {
 	defer mediaCore.Close()
 	if err := mediaCore.Configure(cfg); err != nil {
 		log.Fatalf("Fatal: failed to configure the media core: %v", err)
+	}
+
+	// The train display shows the BPM of the tempo master of plmux.
+	plmuxCtx, stopPlmux := context.WithCancel(context.Background())
+	defer stopPlmux()
+	if snap.Train.PlmuxURL != "" {
+		go func() {
+			err := plmux.Run(plmuxCtx, snap.Train.PlmuxURL, func(bpm float64) {
+				if err := mediaCore.SetBPM(bpm); err != nil {
+					log.Printf("Warning: failed to send the BPM to the media core: %v", err)
+				}
+			})
+			if err != nil && plmuxCtx.Err() == nil {
+				log.Printf("Warning: not following plmux: %v", err)
+			}
+		}()
 	}
 
 	// 3. Initialize HTTP & Web-GUI API Server
