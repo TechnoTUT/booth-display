@@ -369,16 +369,24 @@ struct TickerPlace {
 /// The scripts the display cycles through.
 const SCRIPTS: usize = 3;
 
-/// The no-smoking mark: a black cigarette with a curl of smoke under a red ring and
+/// The no-smoking mark: a black cigarette with wisps of smoke under a red ring and
 /// slash, on a gray tile. `u` is canvas pixels per reference pixel.
 fn no_smoking(s: &mut Surface, x: f64, y: f64, u: f64) {
     let size = 137.0 * u;
     s.rrect(x, y, size, size, 8.0 * u, [198, 190, 192]);
     let (cx, cy) = (x + size / 2.0, y + size / 2.0);
-    // Smoke, behind everything else.
-    let smoke = [232, 228, 230];
-    for (dx, dy, r) in [(14.0, -22.0, 12.0), (24.0, -14.0, 10.0), (8.0, -10.0, 9.0), (18.0, -32.0, 8.0)] {
-        s.ring(cx + dx * u, cy + dy * u, r * u * 0.5, r * u, smoke);
+    // Smoke: two thin wisps that sway and widen as they rise from the tip.
+    for (start, sway, height, thick) in [(22.0, 6.0, 34.0, 3.6), (28.0, 4.0, 25.0, 2.8)] {
+        let point = |t: f64| {
+            let x = cx + (start + sway * t * (t * 7.0).sin()) * u;
+            (x, cy + (2.0 - height * t) * u)
+        };
+        let mut prev = point(0.0);
+        for i in 1..=24 {
+            let next = point(i as f64 / 24.0);
+            s.line(prev, next, thick * u, [128, 122, 126]);
+            prev = next;
+        }
     }
     // The cigarette, in black only.
     s.line((cx - 40.0 * u, cy + 10.0 * u), (cx + 26.0 * u, cy + 4.5 * u), 7.0 * u, [38, 34, 36]);
