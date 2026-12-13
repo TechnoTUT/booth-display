@@ -86,10 +86,17 @@ export interface TrainConfig {
   kind: Localized
   destination: Localized
   destination_suffix: Localized
+  destination_prefix: Localized
+  destination_code: string
+  destination_number: string
   next_label: Localized
   station: Localized
   station_code: string
   station_number: string
+  kind_color: string
+  station_color: string
+  destination_color: string
+  toilet_car: string
   ticker: string
   cycle_sec: number
   font_path: string

@@ -32,16 +32,23 @@ pub fn encode_bpm(bpm: f64) -> u32 {
 
 type Rgb = [u8; 3];
 
-const NAVY: Rgb = [22, 38, 58];
+const NAVY: Rgb = [30, 44, 98];
+const BLACK: Rgb = [8, 8, 10];
 const WHITE: Rgb = [243, 243, 246];
 const INK: Rgb = [24, 30, 56];
-const GRAY: Rgb = [112, 114, 124];
+const GRAY: Rgb = [118, 122, 152];
 const LED_BOX: Rgb = [38, 20, 18];
 const LED_ON: Rgb = [255, 44, 28];
 const LED_OFF: Rgb = [78, 30, 24];
 const RED: Rgb = [200, 30, 36];
-const OLIVE: Rgb = [158, 170, 70];
+const LIME: Rgb = [150, 190, 60];
+const TILE: Rgb = [170, 172, 178];
+const PROHIBIT: Rgb = [200, 42, 54];
+const CREAM: Rgb = [236, 233, 216];
+const DEFAULT_KIND: Rgb = [243, 243, 246];
+const DEFAULT_STATION: Rgb = [200, 32, 42];
 const SUFFIX: Rgb = [62, 72, 160];
+const DARK_TEXT: Rgb = [60, 60, 66];
 
 /// Ticker speed in pixels per frame.
 const TICKER_SPEED: i64 = 6;
@@ -81,6 +88,29 @@ impl Surface<'_> {
                 let dx = ((px as f64 + 0.5 - cx).abs() - (w / 2.0 - r)).max(0.0);
                 let dy = ((py as f64 + 0.5 - cy).abs() - (h / 2.0 - r)).max(0.0);
                 self.blend(px, py, c, 0.5 - (dx.hypot(dy) - r));
+            }
+        }
+    }
+
+    fn disc(&mut self, cx: f64, cy: f64, r: f64, c: Rgb) {
+        for py in (cy - r - 1.0) as i64..=(cy + r + 1.0) as i64 {
+            for px in (cx - r - 1.0) as i64..=(cx + r + 1.0) as i64 {
+                let d = (px as f64 + 0.5 - cx).hypot(py as f64 + 0.5 - cy);
+                self.blend(px, py, c, 0.5 - (d - r));
+            }
+        }
+    }
+
+    /// A filled polygon, anti-aliased with 3x3 samples per pixel.
+    fn polygon(&mut self, pts: &[(f64, f64)], c: Rgb) {
+        let (x0, x1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
+        let (y0, y1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
+        for py in y0.floor() as i64..=y1.ceil() as i64 {
+            for px in x0.floor() as i64..=x1.ceil() as i64 {
+                let hits = (0..9)
+                    .filter(|k| point_in_poly(px as f64 + (k % 3) as f64 / 3.0 + 0.17, py as f64 + (k / 3) as f64 / 3.0 + 0.17, pts))
+                    .count();
+                self.blend(px, py, c, hits as f64 / 9.0);
             }
         }
     }
@@ -181,11 +211,11 @@ impl Typeset {
 
     /// Draws `text` centered in a box, squeezed to fit when it is too wide.
     fn draw_fit(&mut self, s: &mut Surface, text: &str, rect: (f64, f64, f64, f64), size: f32, c: Rgb) {
-        self.draw_fit_aligned(s, text, rect, size, c, true)
+        self.draw_fit_aligned(s, text, rect, size, c, true);
     }
 
     /// Like `draw_fit`, at the left edge of the box when `center` is false.
-    fn draw_fit_aligned(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb, center: bool) {
+    fn draw_fit_aligned(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb, center: bool) -> f64 {
         let mut size = size;
         let mut natural = self.width(text, size) as f64;
         let mut xs = 1.0;
@@ -205,6 +235,7 @@ impl Typeset {
         // Kana and kanji sit about 0.38 em above the baseline at their center.
         let base = y + h / 2.0 + size as f64 * 0.38;
         self.draw(s, text, if center { x + (w - shown) / 2.0 } else { x }, base, size, xs, c);
+        shown
     }
 }
 
@@ -369,103 +400,180 @@ struct TickerPlace {
 /// The scripts the display cycles through.
 const SCRIPTS: usize = 3;
 
-/// The no-smoking mark: a black cigarette with wisps of smoke under a red ring and
-/// slash, on a gray tile. `u` is canvas pixels per reference pixel.
-fn no_smoking(s: &mut Surface, x: f64, y: f64, u: f64) {
-    let size = 137.0 * u;
-    s.rrect(x, y, size, size, 8.0 * u, [198, 190, 192]);
-    let (cx, cy) = (x + size / 2.0, y + size / 2.0);
+/// `#rrggbb` to a color; anything else is `default`.
+fn parse_color(text: &str, default: Rgb) -> Rgb {
+    let hex = text.trim().trim_start_matches('#');
+    match (hex.len(), u32::from_str_radix(hex, 16)) {
+        (6, Ok(v)) => [(v >> 16) as u8, (v >> 8) as u8, v as u8],
+        _ => default,
+    }
+}
+
+/// White text on a dark background, dark text on a light one.
+fn text_on(bg: Rgb) -> Rgb {
+    let luma = 0.299 * bg[0] as f64 + 0.587 * bg[1] as f64 + 0.114 * bg[2] as f64;
+    if luma > 150.0 {
+        INK
+    } else {
+        WHITE
+    }
+}
+
+fn lighten(c: Rgb, by: u8) -> Rgb {
+    c.map(|v| v.saturating_add(by))
+}
+
+/// The no-smoking mark on a gray tile: a black cigarette and wisps of smoke
+/// under a red ring and slash. `k` is canvas pixels per reference pixel.
+fn no_smoking(s: &mut Surface, x: f64, y: f64, w: f64, h: f64, k: f64) {
+    s.rrect(x, y, w, h, 4.0 * k, TILE);
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
     // Smoke: two thin wisps that sway and widen as they rise from the tip.
-    for (start, sway, height, thick) in [(22.0, 6.0, 34.0, 3.6), (28.0, 4.0, 25.0, 2.8)] {
-        let point = |t: f64| {
-            let x = cx + (start + sway * t * (t * 7.0).sin()) * u;
-            (x, cy + (2.0 - height * t) * u)
-        };
+    for (start, sway, height, thick) in [(10.0, 4.0, 24.0, 1.8), (14.0, 3.0, 17.0, 1.4)] {
+        let point = |t: f64| (cx + (start + sway * t * (t * 7.0).sin()) * k, cy + (1.0 - height * t) * k);
         let mut prev = point(0.0);
         for i in 1..=24 {
             let next = point(i as f64 / 24.0);
-            s.line(prev, next, thick * u, [128, 122, 126]);
+            s.line(prev, next, thick * k, [112, 108, 112]);
             prev = next;
         }
     }
     // The cigarette, in black only.
-    s.line((cx - 40.0 * u, cy + 10.0 * u), (cx + 26.0 * u, cy + 4.5 * u), 7.0 * u, [38, 34, 36]);
-    let red = [168, 44, 40];
-    s.ring(cx, cy, 48.0 * u, 7.0 * u, red);
-    s.line((cx - 34.0 * u, cy - 34.0 * u), (cx + 34.0 * u, cy + 34.0 * u), 7.0 * u, red);
+    s.line((cx - 19.0 * k, cy + 5.0 * k), (cx + 12.0 * k, cy + 2.0 * k), 3.4 * k, [30, 28, 30]);
+    s.ring(cx, cy, 33.0 * k, 3.6 * k, PROHIBIT);
+    s.line((cx - 22.0 * k, cy - 22.0 * k), (cx + 22.0 * k, cy + 22.0 * k), 3.6 * k, PROHIBIT);
+}
+
+/// The toilet pictogram: a woman and a man on a gray tile.
+fn toilet(s: &mut Surface, x: f64, y: f64, w: f64, h: f64, k: f64) {
+    s.rrect(x, y, w, h, 4.0 * k, TILE);
+    let red = [214, 44, 58];
+    let slate = [46, 58, 96];
+    let (wx, mx, top) = (x + 17.0 * k, x + 45.0 * k, y + 5.0 * k);
+    // The woman: head, dress, arms, legs.
+    s.disc(wx, top + 7.0 * k, 5.2 * k, red);
+    s.polygon(&[(wx - 4.5 * k, top + 15.0 * k), (wx + 4.5 * k, top + 15.0 * k), (wx + 10.0 * k, top + 37.0 * k), (wx - 10.0 * k, top + 37.0 * k)], red);
+    s.line((wx - 5.0 * k, top + 16.0 * k), (wx - 8.0 * k, top + 30.0 * k), 2.6 * k, red);
+    s.line((wx + 5.0 * k, top + 16.0 * k), (wx + 8.0 * k, top + 30.0 * k), 2.6 * k, red);
+    s.line((wx - 2.8 * k, top + 37.0 * k), (wx - 2.8 * k, top + 52.0 * k), 3.6 * k, red);
+    s.line((wx + 2.8 * k, top + 37.0 * k), (wx + 2.8 * k, top + 52.0 * k), 3.6 * k, red);
+    // The man.
+    s.disc(mx, top + 7.0 * k, 5.2 * k, slate);
+    s.polygon(&[(mx - 6.5 * k, top + 15.0 * k), (mx + 6.5 * k, top + 15.0 * k), (mx + 6.5 * k, top + 34.0 * k), (mx - 6.5 * k, top + 34.0 * k)], slate);
+    s.line((mx - 8.8 * k, top + 16.0 * k), (mx - 8.8 * k, top + 33.0 * k), 2.8 * k, slate);
+    s.line((mx + 8.8 * k, top + 16.0 * k), (mx + 8.8 * k, top + 33.0 * k), 2.8 * k, slate);
+    s.line((mx - 2.8 * k, top + 34.0 * k), (mx - 2.8 * k, top + 52.0 * k), 3.8 * k, slate);
+    s.line((mx + 2.8 * k, top + 34.0 * k), (mx + 2.8 * k, top + 52.0 * k), 3.8 * k, slate);
 }
 
 /// Draws everything that does not move, in script `lang`, and returns where
-/// the BPM digits and the ticker go. The layout follows the reference photo at
-/// u canvas pixels per reference pixel, in three panel-wide groups.
+/// the BPM digits and the ticker go. The layout traces the reference photo, in
+/// which the sign is 172 pixels high (k canvas pixels per such pixel), in
+/// three panel-wide groups.
 fn draw_scene(ts: &mut Typeset, s: &mut Surface, cfg: &TrainConfig, lang: usize) -> (Digits, TickerPlace) {
     let (w, h) = (s.w, s.h);
     s.fill(NAVY);
-    let u = h as f64 / 276.0;
+    let k = h as f64 / 172.0;
     let pw = w as f64 / 3.0;
     let margin = pw * 0.05;
-    let (row1, row1_h) = (53.0 * u, 75.0 * u);
-    let (row2, row2_h) = (153.0 * u, 62.0 * u);
+    let kind_color = parse_color(&cfg.kind_color, DEFAULT_KIND);
+    let station_color = parse_color(&cfg.station_color, DEFAULT_STATION);
+    let destination_color = parse_color(&cfg.destination_color, DEFAULT_STATION);
 
-    // Left: car number, and the no-smoking mark beside it.
+    // Left: the car number, the no-smoking mark and the toilet pictogram.
     {
-        let (car_w, car_h) = (85.0 * u, 127.0 * u);
-        let x0 = (pw - 328.0 * u) / 2.0;
-        let car_y = (h as f64 - car_h) / 2.0;
-        s.rrect(x0, car_y, car_w, car_h, 3.0 * u, [224, 224, 228]);
-        ts.draw_fit(s, &cfg.car, (x0, car_y, car_w, car_h), (140.0 * u) as f32, [58, 56, 58]);
-        ts.draw(s, "号車", x0 + 93.0 * u, car_y + 160.0 * u, (40.0 * u) as f32, 1.0, OLIVE);
-        no_smoking(s, x0 + 191.0 * u, (h as f64 - 137.0 * u) / 2.0, u);
+        let toilet_car = !cfg.toilet_car.is_empty();
+        let group = if toilet_car { 321.0 } else { 217.0 } * k;
+        let x0 = (pw - group) / 2.0;
+        let (car_w, car_h) = (60.0 * k, 82.0 * k);
+        s.rrect(x0, 44.0 * k, car_w, car_h, 2.0 * k, CREAM);
+        ts.draw_fit(s, &cfg.car, (x0, 44.0 * k, car_w, car_h), (66.0 * k / 0.73) as f32, [58, 54, 50]);
+        ts.draw(s, "号車", x0 + 63.0 * k, 149.0 * k, (27.0 * k) as f32, 1.0, LIME);
+        no_smoking(s, x0 + 125.0 * k, 44.0 * k, 91.5 * k, 87.0 * k, k);
+        if toilet_car {
+            let tx = x0 + 258.0 * k;
+            s.rrect(tx, 28.0 * k, 30.0 * k, 30.0 * k, 2.0 * k, CREAM);
+            ts.draw_fit(s, &cfg.toilet_car, (tx, 28.0 * k, 30.0 * k, 30.0 * k), (24.0 * k) as f32, [58, 54, 50]);
+            ts.draw(s, "号車", tx + 32.0 * k, 46.0 * k, (9.0 * k) as f32, 1.0, LIME);
+            toilet(s, tx, 64.0 * k, 62.0 * k, 65.0 * k, k);
+            s.rrect(tx + 18.0 * k, 137.0 * k, 25.0 * k, 9.0 * k, 4.0 * k, BLACK);
+        }
     }
 
-    // Middle: service type, destination, next station.
+    // Middle: service type, destination, next station. The shapes run on to
+    // the right-hand column; the text stays within the middle panel.
+    let rx = 2.0 * pw + margin;
+    let text_end = 2.0 * pw - margin;
     {
         let x0 = pw + margin;
-        let type_w = 218.0 * u;
-        s.rrect(x0, row1, type_w, row1_h, 8.0 * u, WHITE);
-        ts.draw_fit(s, cfg.kind.get(lang), (x0 + 8.0 * u, row1, type_w - 16.0 * u, row1_h), (46.0 * u) as f32, INK);
+        let (row1, row1_h) = (35.0 * k, 46.0 * k);
+        let type_w = 139.0 * k;
+        let (fill, text) = (kind_color, text_on(kind_color));
+        if text == WHITE {
+            s.rrect(x0, row1, type_w, row1_h, 5.0 * k, lighten(fill, 45));
+            s.rrect(x0 + 1.5 * k, row1 + 1.5 * k, type_w - 3.0 * k, row1_h - 3.0 * k, 4.0 * k, fill);
+        } else {
+            s.rrect(x0, row1, type_w, row1_h, 5.0 * k, fill);
+        }
+        ts.draw_fit(s, cfg.kind.get(lang), (x0 + 4.0 * k, row1, type_w - 8.0 * k, row1_h), (30.0 * k) as f32, text);
 
-        let dx = x0 + type_w + 10.0 * u;
-        let dest_w = pw - 2.0 * margin - type_w - 10.0 * u;
-        s.rrect(dx, row1, dest_w, row1_h, 8.0 * u, WHITE);
+        let dx = x0 + type_w + 3.0 * k;
+        s.rrect(dx, row1, rx - dx, row1_h, 5.0 * k, WHITE);
+        let prefix = if lang == 2 { cfg.destination_prefix.english.as_str() } else { cfg.destination_prefix.get(lang) };
+        let has_code = !(cfg.destination_code.is_empty() && cfg.destination_number.is_empty());
+        let zone = if has_code || !prefix.is_empty() { 36.0 * k } else { 8.0 * k };
+        if !prefix.is_empty() {
+            ts.draw(s, prefix, dx + 6.0 * k, row1 + 13.0 * k, (9.0 * k) as f32, 1.0, [120, 120, 134]);
+        }
+        if has_code {
+            let (bx, by, bw, bh) = (dx + 4.0 * k, row1 + 16.0 * k, 28.0 * k, 26.0 * k);
+            s.rrect(bx, by, bw, bh, 3.0 * k, destination_color);
+            s.rrect(bx + 1.0 * k, by + bh / 2.0, bw - 2.0 * k, bh / 2.0 - 1.0 * k, 2.0 * k, WHITE);
+            ts.draw_fit(s, &cfg.destination_code, (bx, by, bw, bh / 2.0), (8.0 * k) as f32, WHITE);
+            ts.draw_fit(s, &cfg.destination_number, (bx, by + bh / 2.0, bw, bh / 2.0), (9.0 * k) as f32, INK);
+        }
         // English has no suffix, so it must not fall back to the kanji one.
         let suffix = if lang == 2 { cfg.destination_suffix.english.as_str() } else { cfg.destination_suffix.get(lang) };
-        let suffix_w = if suffix.is_empty() { 0.0 } else { ts.width(suffix, (26.0 * u) as f32) as f64 + 12.0 * u };
-        let text_w = dest_w - suffix_w - 24.0 * u;
-        ts.draw_fit_aligned(s, cfg.destination.get(lang), (dx + 18.0 * u, row1, text_w, row1_h), (52.0 * u) as f32, INK, false);
+        let suffix_w = if suffix.is_empty() { 0.0 } else { ts.width(suffix, (22.0 * k) as f32) as f64 + 8.0 * k };
+        let tx = dx + zone;
+        let shown = ts.draw_fit_aligned(s, cfg.destination.get(lang), (tx, row1, text_end - tx - suffix_w, row1_h), (38.0 * k) as f32, INK, false);
         if suffix_w > 0.0 {
-            ts.draw(s, suffix, dx + dest_w - suffix_w, row1 + row1_h - 14.0 * u, (26.0 * u) as f32, 1.0, SUFFIX);
+            ts.draw(s, suffix, tx + shown + 8.0 * k, row1 + row1_h - 10.0 * k, (22.0 * k) as f32, 1.0, SUFFIX);
         }
 
+        // The next station, on the black strip of the sign.
+        let (strip, strip_h) = (82.0 * k, 68.0 * k);
+        s.rrect(x0 - 5.0 * k, strip, rx - x0 + 5.0 * k, strip_h, 0.0, BLACK);
         let label = cfg.next_label.get(lang);
-        let label_w = ts.width(label, (44.0 * u) as f32) as f64;
-        ts.draw(s, label, x0, row2 + row2_h * 0.72, (44.0 * u) as f32, 1.0, WHITE);
-        let bx = x0 + label_w + 14.0 * u;
-        let bw = 62.0 * u;
-        s.rrect(bx, row2, bw, row2_h, 6.0 * u, WHITE);
-        s.rrect(bx, row2, bw, row2_h / 2.0, 6.0 * u, RED);
-        s.rrect(bx, row2 + row2_h / 4.0, bw, row2_h / 4.0, 0.0, RED);
-        ts.draw_fit(s, &cfg.station_code, (bx, row2, bw, row2_h / 2.0), (26.0 * u) as f32, WHITE);
-        ts.draw_fit(s, &cfg.station_number, (bx, row2 + row2_h / 2.0, bw, row2_h / 2.0), (30.0 * u) as f32, INK);
-        let sx = bx + bw + 14.0 * u;
-        ts.draw_fit_aligned(s, cfg.station.get(lang), (sx, row2 - 12.0 * u, pw + pw - margin - sx, row2_h + 24.0 * u), (84.0 * u) as f32, WHITE, false);
+        let label_size = (32.0 * k) as f32;
+        let label_w = ts.width(label, label_size) as f64;
+        ts.draw(s, label, x0, strip + strip_h / 2.0 + label_size as f64 * 0.36, label_size, 1.0, WHITE);
+        let bx = x0 + label_w + 6.0 * k;
+        let (by, bw, bh) = (95.0 * k, 40.0 * k, 39.0 * k);
+        s.rrect(bx, by, bw, bh, 4.0 * k, [226, 228, 226]);
+        s.rrect(bx, by, bw, bh * 0.52, 4.0 * k, station_color);
+        s.rrect(bx, by + bh * 0.26, bw, bh * 0.26, 0.0, station_color);
+        ts.draw_fit(s, &cfg.station_code, (bx, by, bw, bh * 0.52), (15.0 * k) as f32, WHITE);
+        ts.draw_fit(s, &cfg.station_number, (bx, by + bh * 0.52, bw, bh * 0.48), (16.0 * k) as f32, INK);
+        let sx = bx + bw + 6.0 * k;
+        ts.draw_fit_aligned(s, cfg.station.get(lang), (sx, strip, text_end - sx, strip_h), (52.0 * k) as f32, WHITE, false);
     }
 
     // Right: the BPM where the speed would be, and the ticker.
-    let rx = 2.0 * pw + margin;
     let rw = pw - 2.0 * margin;
-    let head_h = 62.0 * u;
-    s.rrect(rx, row1 - 4.0 * u, rw, head_h, 6.0 * u, GRAY);
-    ts.draw(s, "ただいま", rx + 14.0 * u, row1 - 4.0 * u + head_h * 0.7, (30.0 * u) as f32, 1.0, WHITE);
-    let unit_w = ts.width("BPM", (28.0 * u) as f32) as f64;
-    ts.draw(s, "BPM", rx + rw - unit_w - 14.0 * u, row1 - 4.0 * u + head_h * 0.72, (28.0 * u) as f32, 1.0, WHITE);
-    let box_h = head_h - 10.0 * u;
+    let (head_y, head_h) = (39.0 * k, 26.0 * k);
+    s.rrect(rx, head_y, rw, head_h, 3.0 * k, GRAY);
+    ts.draw(s, "ただいま", rx + 8.0 * k, head_y + head_h * 0.74, (15.0 * k) as f32, 1.0, WHITE);
+    let unit_size = (16.0 * k) as f32;
+    let unit_w = ts.width("BPM", unit_size) as f64;
+    ts.draw(s, "BPM", rx + rw - unit_w - 8.0 * k, head_y + head_h * 0.76, unit_size, 1.0, WHITE);
+    let box_h = head_h - 3.0 * k;
     let (cell_w, cell_h) = (box_h * 0.5, box_h * 0.8);
     let (pad, gap) = (box_h * 0.15, box_h * 0.1);
     let box_w = pad * 2.0 + cell_w * 3.0 + gap * 2.0;
     let digits = Digits {
-        x: (rx + rw - unit_w - 28.0 * u - box_w) as usize,
-        y: (row1 - 4.0 * u + 5.0 * u) as usize,
+        x: (rx + rw - unit_w - 16.0 * k - box_w) as usize,
+        y: (head_y + 1.5 * k) as usize,
         box_w: box_w as usize,
         box_h: box_h as usize,
         cell_w,
@@ -475,17 +583,16 @@ fn draw_scene(ts: &mut Typeset, s: &mut Surface, cfg: &TrainConfig, lang: usize)
         thick: cell_w * 0.2,
     };
 
-    let tick_y = row1 - 4.0 * u + head_h + 4.0 * u;
-    let tick_h = row2 + row2_h - tick_y;
-    s.rrect(rx, tick_y, rw, tick_h, 4.0 * u, WHITE);
-    let inset = 6.0 * u;
+    let (tick_y, tick_h) = (66.0 * k, 87.0 * k);
+    s.rrect(rx, tick_y, rw, tick_h, 2.0 * k, [250, 250, 252]);
+    let inset = 3.0 * k;
     let place = TickerPlace {
         x: (rx + inset) as usize,
         y: (tick_y + inset) as usize,
         w: (rw - 2.0 * inset) as usize,
         h: (tick_h - 2.0 * inset) as usize,
-        size: (tick_h * 0.72) as f32,
-        cell: tick_h * 0.46,
+        size: (tick_h * 0.7) as f32,
+        cell: tick_h * 0.44,
     };
     (digits, place)
 }
@@ -512,8 +619,8 @@ impl Train {
         let mut bits = vec![0u8; tw * th * 4];
         {
             let mut t = Surface { buf: &mut bits, w: tw, h: th };
-            t.fill(WHITE);
-            ts.draw_mono(&mut t, &cfg.ticker, 0.0, th as f64 * 0.74, place.size, place.cell, INK);
+            t.fill([250, 250, 252]);
+            ts.draw_mono(&mut t, &cfg.ticker, 0.0, th as f64 * 0.74, place.size, place.cell, DARK_TEXT);
         }
         let ticker = Ticker { x: place.x, y: place.y, w: place.w, h: th, text_w: tw, bits };
 

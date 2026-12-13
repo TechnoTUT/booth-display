@@ -328,6 +328,9 @@ The texts are edited in the Web GUI (Config tab, *Train Display*), or in the `tr
 | `car` | car number (`号車` is added) |
 | `kind`, `destination`, `destination_suffix` | service type badge, destination badge |
 | `next_label`, `station`, `station_code`, `station_number` | the next station and its number badge |
+| `destination_prefix`, `destination_code`, `destination_number` | the small "For" and the number badge of the destination (hidden when the code and number are empty) |
+| `kind_color`, `station_color`, `destination_color` | `#rrggbb` of the service type badge and of the top of the number badges |
+| `toilet_car` | the car with the toilet; the pictogram is hidden when empty |
 | `ticker` | scrolling English text |
 | `cycle_sec` | seconds each script stays on screen |
 | `font_path` | Japanese font file; empty uses Noto Sans CJK Bold (`fonts-noto-cjk`, already in the image). Config file only |

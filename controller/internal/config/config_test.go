@@ -23,6 +23,9 @@ func TestTrainDefaultsAndUpdate(t *testing.T) {
 	if got := cfg.Train.DestinationSuffix.English; got != "" {
 		t.Errorf("the English suffix is empty by default, got %q", got)
 	}
+	if cfg.Train.DestinationPrefix.English != "For" || cfg.Train.ToiletCar != "" || cfg.Train.StationColor != "#C8202A" {
+		t.Errorf("defaults = %+v", cfg.Train)
+	}
 	if cfg.Train.CycleSec != 4 {
 		t.Errorf("cycle_sec = %v, want 4", cfg.Train.CycleSec)
 	}
@@ -44,6 +47,11 @@ func TestTrainDefaultsAndUpdate(t *testing.T) {
 	}
 
 	bad := got
+	bad.KindColor = "red"
+	if cfg.UpdateTrain(bad) == nil {
+		t.Error("a color that is not #rrggbb is rejected")
+	}
+	bad = got
 	bad.Ticker = strings.Repeat("x", maxTrainTicker+1)
 	if cfg.UpdateTrain(bad) == nil {
 		t.Error("a ticker over the limit is rejected")

@@ -105,10 +105,23 @@ pub struct TrainConfig {
     pub kind: Localized,
     pub destination: Localized,
     pub destination_suffix: Localized,
+    /// A small text above the destination's number badge ("For").
+    pub destination_prefix: Localized,
+    /// The number badge of the destination; hidden when both are empty.
+    pub destination_code: String,
+    pub destination_number: String,
     pub next_label: Localized,
     pub station: Localized,
     pub station_code: String,
     pub station_number: String,
+    /// Background of the service type badge and the top of the next station's
+    /// number badge, as `#rrggbb`; empty or invalid uses the default.
+    pub kind_color: String,
+    pub station_color: String,
+    /// The destination's number badge.
+    pub destination_color: String,
+    /// The car with the toilet; the pictogram is hidden when empty.
+    pub toilet_car: String,
     pub ticker: String,
     /// Seconds each script stays on screen: kanji, hiragana, English, again.
     pub cycle_sec: f64,
@@ -120,12 +133,19 @@ impl Default for TrainConfig {
         Self {
             car: "5".into(),
             kind: Localized::new("快速特急", "かいそくとっきゅう", "Rapid Limited Express"),
-            destination: Localized::new("新鵜沼", "しんうぬま", "For Shin-Unuma"),
+            destination: Localized::new("新鵜沼", "しんうぬま", "Shin-Unuma"),
             destination_suffix: Localized::new("行", "ゆき", ""),
+            destination_prefix: Localized::new("", "", "For"),
+            destination_code: String::new(),
+            destination_number: String::new(),
             next_label: Localized::new("次は", "つぎは", "Next"),
             station: Localized::new("東岡崎", "ひがしおかざき", "Higashi-Okazaki"),
             station_code: "NH".into(),
             station_number: "13".into(),
+            kind_color: "#F3F3F6".into(),
+            station_color: "#C8202A".into(),
+            destination_color: "#C8202A".into(),
+            toilet_car: "3".into(),
             ticker: "Higashi-Okazaki (NH13), Chiryu".into(),
             cycle_sec: 4.0,
             font_path: String::new(),

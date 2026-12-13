@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 
 	"gopkg.in/yaml.v3"
@@ -64,11 +65,25 @@ type TrainConfig struct {
 	Kind              Localized `yaml:"kind" json:"kind"`                             // service type
 	Destination       Localized `yaml:"destination" json:"destination"`               // without the suffix
 	DestinationSuffix Localized `yaml:"destination_suffix" json:"destination_suffix"` // "行", "ゆき"; may be empty in English
+	// DestinationPrefix is a small text above the destination's number badge ("For").
+	DestinationPrefix Localized `yaml:"destination_prefix" json:"destination_prefix"`
+	// DestinationCode and DestinationNumber make the destination's number
+	// badge; it is hidden when both are empty.
+	DestinationCode   string    `yaml:"destination_code" json:"destination_code"`
+	DestinationNumber string    `yaml:"destination_number" json:"destination_number"`
 	NextLabel         Localized `yaml:"next_label" json:"next_label"`
 	Station           Localized `yaml:"station" json:"station"` // the next station
 	StationCode       string    `yaml:"station_code" json:"station_code"`
 	StationNumber     string    `yaml:"station_number" json:"station_number"`
-	Ticker            string    `yaml:"ticker" json:"ticker"` // the scrolling English text
+	// KindColor and StationColor are `#rrggbb`: the service type badge, and
+	// the top of the number badges.
+	KindColor    string `yaml:"kind_color" json:"kind_color"`
+	StationColor string `yaml:"station_color" json:"station_color"`
+	// DestinationColor is the destination's number badge.
+	DestinationColor string `yaml:"destination_color" json:"destination_color"`
+	// ToiletCar is the car with the toilet; its pictogram is hidden when empty.
+	ToiletCar string `yaml:"toilet_car" json:"toilet_car"`
+	Ticker    string `yaml:"ticker" json:"ticker"` // the scrolling English text
 	// CycleSec is how long each script stays on screen.
 	CycleSec float64 `yaml:"cycle_sec" json:"cycle_sec"`
 	// FontPath is a Japanese font file; empty looks for a system Noto Sans CJK.
@@ -127,6 +142,8 @@ func LoadConfig(path string) (*Config, error) {
 	return cfg, nil
 }
 
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
 // Limits on what the web UI may set: the text is drawn into bitmaps sized by it.
 const (
 	maxTrainText   = 64
@@ -144,13 +161,16 @@ func (t *TrainConfig) applyDefaults() {
 	def(&t.Car, "5")
 	def(&t.StationCode, "NH")
 	def(&t.StationNumber, "13")
+	def(&t.KindColor, "#F3F3F6")
+	def(&t.StationColor, "#C8202A")
+	def(&t.DestinationColor, "#C8202A")
 	def(&t.Ticker, "Higashi-Okazaki (NH13), Chiryu")
 	for _, l := range []struct {
 		l                *Localized
 		kanji, hira, eng string
 	}{
 		{&t.Kind, "快速特急", "かいそくとっきゅう", "Rapid Limited Express"},
-		{&t.Destination, "新鵜沼", "しんうぬま", "For Shin-Unuma"},
+		{&t.Destination, "新鵜沼", "しんうぬま", "Shin-Unuma"},
 		{&t.NextLabel, "次は", "つぎは", "Next"},
 		{&t.Station, "東岡崎", "ひがしおかざき", "Higashi-Okazaki"},
 	} {
@@ -163,6 +183,9 @@ func (t *TrainConfig) applyDefaults() {
 	if t.DestinationSuffix == (Localized{}) {
 		t.DestinationSuffix = Localized{"行", "ゆき", ""}
 	}
+	if t.DestinationPrefix == (Localized{}) {
+		t.DestinationPrefix = Localized{"", "", "For"}
+	}
 	if t.CycleSec <= 0 {
 		t.CycleSec = 4
 	}
@@ -172,6 +195,7 @@ func (t *TrainConfig) applyDefaults() {
 func (t *TrainConfig) Validate() error {
 	for name, v := range map[string]string{
 		"car": t.Car, "station_code": t.StationCode, "station_number": t.StationNumber,
+		"destination_code": t.DestinationCode, "destination_number": t.DestinationNumber, "toilet_car": t.ToiletCar,
 	} {
 		if n := len([]rune(v)); n > 8 {
 			return fmt.Errorf("%s is too long (%d characters, at most 8)", name, n)
@@ -179,12 +203,17 @@ func (t *TrainConfig) Validate() error {
 	}
 	for name, l := range map[string]Localized{
 		"kind": t.Kind, "destination": t.Destination, "destination_suffix": t.DestinationSuffix,
-		"next_label": t.NextLabel, "station": t.Station,
+		"destination_prefix": t.DestinationPrefix, "next_label": t.NextLabel, "station": t.Station,
 	} {
 		for _, v := range []string{l.Kanji, l.Hiragana, l.English} {
 			if n := len([]rune(v)); n > maxTrainText {
 				return fmt.Errorf("%s is too long (%d characters, at most %d)", name, n, maxTrainText)
 			}
+		}
+	}
+	for name, v := range map[string]string{"kind_color": t.KindColor, "station_color": t.StationColor, "destination_color": t.DestinationColor} {
+		if !hexColor.MatchString(v) {
+			return fmt.Errorf("%s must be a color like #c8202a", name)
 		}
 	}
 	if n := len([]rune(t.Ticker)); n > maxTrainTicker {

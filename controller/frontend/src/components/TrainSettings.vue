@@ -8,11 +8,12 @@ const message = ref('')
 const messageType = ref<'success' | 'error' | ''>('')
 const saving = ref(false)
 
-type TextRow = { key: 'kind' | 'destination' | 'destination_suffix' | 'next_label' | 'station'; label: string }
+type TextRow = { key: 'kind' | 'destination' | 'destination_suffix' | 'destination_prefix' | 'next_label' | 'station'; label: string }
 const rows: TextRow[] = [
   { key: 'kind', label: 'Service type' },
   { key: 'destination', label: 'Destination' },
   { key: 'destination_suffix', label: 'Destination suffix (e.g. 行 / ゆき)' },
+  { key: 'destination_prefix', label: 'Destination prefix (e.g. For)' },
   { key: 'next_label', label: 'Next label' },
   { key: 'station', label: 'Next station' }
 ]
@@ -133,6 +134,30 @@ onMounted(load)
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>Seconds per script</span>
           <input type="number" v-model.number="train.cycle_sec" min="1" max="60" step="0.5" :class="input" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Toilet car (blank hides it)</span>
+          <input type="text" v-model="train.toilet_car" maxlength="8" :class="input" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Destination code</span>
+          <input type="text" v-model="train.destination_code" maxlength="8" placeholder="NH" :class="input" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Destination number</span>
+          <input type="text" v-model="train.destination_number" maxlength="8" placeholder="01" :class="input" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Service type color</span>
+          <input type="color" v-model="train.kind_color" class="h-9 w-full rounded-lg cursor-pointer bg-transparent" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Station badge color</span>
+          <input type="color" v-model="train.station_color" class="h-9 w-full rounded-lg cursor-pointer bg-transparent" />
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Destination badge color</span>
+          <input type="color" v-model="train.destination_color" class="h-9 w-full rounded-lg cursor-pointer bg-transparent" />
         </label>
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 col-span-2 md:col-span-5">
           <span>Scrolling English text</span>
