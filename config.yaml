@@ -41,3 +41,16 @@ pipeline:
     encoder: auto # "auto" (VA-API if the render node exists, else libx264), "vaapi", "vaapi-ffmpeg" or "software"
     vaapi_device: /dev/dri/renderD128
     send_rate_mbps: 0 # pacing of each display's packets in Mbps; 0 = default (80), -1 = off
+train:
+    # The train display source: a destination sign that shows the BPM of the tempo master deck of plmux
+    car: "5"
+    kind: かいそくとっきゅう
+    destination: しんうぬま
+    destination_suffix: ゆき
+    next_label: つぎは
+    station_code: NH
+    station_number: "13"
+    station: ひがしおかざき
+    ticker: Higashi-Okazaki (NH13), Chiryu
+    font_path: "" # a Japanese font file; empty = Noto Sans CJK Bold installed by fonts-noto-cjk
+    plmux_url: "" # e.g. http://plmux:8080; empty shows --- instead of the BPM

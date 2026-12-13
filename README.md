@@ -20,7 +20,8 @@ See [docs/](docs/) for the architecture and protocol details:
 - Rust: stable (cargo), with a C compiler (`gcc`)
 - Node.js: 20 or later
 - libx264 runtime library (`libx264-164` on Debian/Ubuntu, `x264-libs` from RPM Fusion): the software encoder, used when VA-API is unavailable. booth-core loads it at run time and does not bundle it.
-- FFmpeg: 6.0 or later, only for video-file and rainbow input and the `vaapi-ffmpeg` comparison encoder. Without it, test pattern, logo and NDI input and both regular encoders still work.
+- FFmpeg: 6.0 or later, only for video-file and rainbow input and the `vaapi-ffmpeg` comparison encoder. Without it, test pattern, logo, train display and NDI input and both regular encoders still work.
+- A Japanese font (`fonts-noto-cjk`), only for the train display
 - Intel VA-API driver for fast encoding at low CPU load: `intel-media-driver` (iHD) on 5th-gen Broadwell and newer, or the legacy `i965` driver on 3rd/4th-gen Ivy Bridge / Haswell (the reference target is a Core i5-3470)
 - NDI runtime (`libndi.so.6`) for NDI input: installed from the official NDI SDK for Linux with `make setup-ndi` (see [NDI runtime](#ndi-runtime))
 - uv: Python package manager (only for the client simulator)
@@ -173,7 +174,7 @@ Then open the dashboard in a browser:
 
 ## Container image and Kubernetes
 
-[Containerfile](Containerfile) builds one image with `display-controller` and `booth-core`, the VA-API drivers (iHD and i965), libx264 and FFmpeg. It runs as UID 10001 and keeps `config.yaml` on the `/data` volume: on the first start the entrypoint copies it from `/etc/booth-display/config.yaml` (the image's default, or a ConfigMap mounted there), and from then on the Web GUI saves its changes to `/data/config.yaml`. Video files go in `/data/assets/`. Arguments are passed on to `display-controller` (e.g. `-auto-start`).
+[Containerfile](Containerfile) builds one image with `display-controller` and `booth-core`, the VA-API drivers (iHD and i965), libx264, FFmpeg and Noto Sans CJK (for the train display). It runs as UID 10001 and keeps `config.yaml` on the `/data` volume: on the first start the entrypoint copies it from `/etc/booth-display/config.yaml` (the image's default, or a ConfigMap mounted there), and from then on the Web GUI saves its changes to `/data/config.yaml`. Video files go in `/data/assets/`. Arguments are passed on to `display-controller` (e.g. `-auto-start`).
 
 ```bash
 git submodule update --init
@@ -311,7 +312,26 @@ pipeline:
   encoder: "auto" # "auto" (prefer VA-API, fall back automatically), "vaapi", "vaapi-ffmpeg" (VA-API through ffmpeg, for comparison) or "software"
   vaapi_device: "/dev/dri/renderD128" # VA-API device node
   send_rate_mbps: 0 # pacing of each display's packets in Mbps; 0 = default (80), -1 = off
+
+train: # the train display source, see below (every field is optional)
+  plmux_url: "http://plmux:8080" # the BPM comes from here; empty shows ---
 ```
+
+### Train display
+
+The `train` source (Source: *Train Display*, or the *Train Display* tile in Scenes) draws the destination sign of a Japanese commuter train over the whole canvas: the car number, a no-smoking mark, the service type and destination, the next station, and a scrolling English ticker. Where the train shows its speed, it shows the **BPM of the tempo master deck of [plmux](https://github.com/TechnoTUT/plmux)** in red seven-segment digits (`---` when there is no master deck or plmux cannot be reached). The text is set in the `train:` section of `config.yaml`:
+
+| Key | Default | Shown as |
+|---|---|---|
+| `car` | `5` | car number (`号車` is added) |
+| `kind` | `かいそくとっきゅう` | service type badge |
+| `destination`, `destination_suffix` | `しんうぬま`, `ゆき` | destination badge |
+| `next_label`, `station_code`, `station_number`, `station` | `つぎは`, `NH`, `13`, `ひがしおかざき` | next station and its number badge |
+| `ticker` | `Higashi-Okazaki (NH13), Chiryu` | scrolling English text |
+| `font_path` | empty | Japanese font file; empty uses Noto Sans CJK Bold (`fonts-noto-cjk`, already in the image) |
+| `plmux_url` | empty | base URL of plmux; the controller follows its `/ws` and reads `masterBpm` of the `state` messages |
+
+The controller reconnects to plmux with a backoff, and shows `---` while it is away. The three groups (car number, text, BPM and ticker) are one display wide each, so that no element is cut by a bezel; this assumes three displays. Without a Japanese font, playing the source fails with a message that names the font.
 
 ---
 

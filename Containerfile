@@ -46,12 +46,13 @@ FROM docker.io/library/debian:trixie-slim
 # - libva2, libva-drm2 and the Intel drivers: VA-API encoder. iHD (non-free,
 #   Broadwell and newer) and i965 (Ivy Bridge / Haswell); LIBVA_DRIVER_NAME picks one
 # - ffmpeg: video-file and rainbow input, and the vaapi-ffmpeg encoder
+# - fonts-noto-cjk: Japanese text of the train display
 # - curl, ca-certificates: install-ndi-sdk.sh in the init container
 RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
       libx264-164 libva2 libva-drm2 intel-media-va-driver-non-free i965-va-driver \
-      ffmpeg curl ca-certificates \
+      ffmpeg fonts-noto-cjk curl ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --user-group --home-dir /data booth \
  && mkdir -p /data /ndi \
