@@ -94,6 +94,34 @@ func (h *APIHandler) HandleTrain(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(snap.Train)
 }
 
+// HandleShinkansen reads and updates the trains of the Shinkansen display.
+// Applying it rebuilds the display in the core when it is on screen.
+func (h *APIHandler) HandleShinkansen(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPost:
+		var req config.ShinkansenConfig
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "Invalid JSON: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := h.cfg.UpdateShinkansen(req); err != nil {
+			http.Error(w, "Failed to save the Shinkansen display: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := h.core.Configure(h.cfg); err != nil {
+			http.Error(w, "Saved, but failed to apply the Shinkansen display: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	snap := h.cfg.GetSnapshot()
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(snap.Shinkansen)
+}
+
 type PlaybackRequest struct {
 	Action    string `json:"action"`     // "play", "stop"
 	Mode      string `json:"mode"`       // "testpattern", "video", "ndi"

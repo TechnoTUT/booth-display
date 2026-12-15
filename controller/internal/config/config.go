@@ -100,6 +100,8 @@ type Config struct {
 	Media    MediaConfig     `yaml:"media" json:"media"`
 	Pipeline PipelineConfig  `yaml:"pipeline" json:"pipeline"`
 	Train    TrainConfig     `yaml:"train" json:"train"`
+	// Shinkansen is the N700S display.
+	Shinkansen ShinkansenConfig `yaml:"shinkansen" json:"shinkansen"`
 
 	filePath string       `yaml:"-" json:"-"`
 	mu       sync.RWMutex `yaml:"-" json:"-"`
@@ -112,7 +114,7 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	cfg := &Config{filePath: path}
+	cfg := &Config{filePath: path, Shinkansen: DefaultShinkansen()}
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse yaml config: %w", err)
 	}
@@ -234,13 +236,14 @@ func (c *Config) GetSnapshot() Config {
 	copy(displays, c.Displays)
 
 	return Config{
-		Server:   c.Server,
-		Canvas:   c.Canvas,
-		Displays: displays,
-		Media:    c.Media,
-		Pipeline: c.Pipeline,
-		Train:    c.Train,
-		filePath: c.filePath,
+		Server:     c.Server,
+		Canvas:     c.Canvas,
+		Displays:   displays,
+		Media:      c.Media,
+		Pipeline:   c.Pipeline,
+		Train:      c.Train,
+		Shinkansen: c.Shinkansen.clone(),
+		filePath:   c.filePath,
 	}
 }
 

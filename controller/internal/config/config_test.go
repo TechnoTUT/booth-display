@@ -62,3 +62,59 @@ func TestTrainDefaultsAndUpdate(t *testing.T) {
 		t.Error("a cycle of 0 seconds is rejected")
 	}
 }
+
+func TestShinkansenDefaultsAndUpdate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("shinkansen:\n  font_path: /f.ttc\n  hikari:\n    number: \"635\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := cfg.GetSnapshot().Shinkansen
+	if s.Hikari.Number != "635" || s.Hikari.Name.JA != "ひかり" || len(s.Hikari.Stops) != 8 {
+		t.Errorf("a file that sets one field keeps the other defaults: %+v", s.Hikari)
+	}
+	if got := len(s.Kodama.Stops); got != 16 {
+		t.Errorf("kodama stops at every station from Shinagawa: %d stops", got)
+	}
+
+	// A snapshot does not share the stop lists with the configuration.
+	s.Nozomi.Stops[0].JA = "changed"
+	if cfg.GetSnapshot().Shinkansen.Nozomi.Stops[0].JA != "品川" {
+		t.Error("the snapshot shares the stops with the configuration")
+	}
+
+	upd := cfg.GetSnapshot().Shinkansen
+	upd.Nozomi.Seat = "green"
+	upd.Nozomi.Stops = append(upd.Nozomi.Stops[:1], Bilingual{"名古屋", "Nagoya"})
+	upd.FontPath = "/evil.ttf" // not settable from the web UI
+	if err := cfg.UpdateShinkansen(upd); err != nil {
+		t.Fatal(err)
+	}
+	got := cfg.GetSnapshot().Shinkansen
+	if got.Nozomi.Seat != "green" || len(got.Nozomi.Stops) != 2 || got.FontPath != "/f.ttc" {
+		t.Errorf("update = %+v", got)
+	}
+	reloaded, err := LoadConfig(path)
+	if err != nil || len(reloaded.Shinkansen.Nozomi.Stops) != 2 {
+		t.Errorf("not saved: %v", err)
+	}
+
+	for name, mutate := range map[string]func(*ShinkansenConfig){
+		"seat":     func(c *ShinkansenConfig) { c.Kodama.Seat = "standing" },
+		"color":    func(c *ShinkansenConfig) { c.StopsColor = "red" },
+		"hold":     func(c *ShinkansenConfig) { c.HoldSec = 0 },
+		"speed":    func(c *ShinkansenConfig) { c.ScrollPxPerSec = 5 },
+		"long":     func(c *ShinkansenConfig) { c.Hikari.Destination.EN = strings.Repeat("x", 33) },
+		"too many": func(c *ShinkansenConfig) { c.Hikari.Stops = make([]Bilingual, maxShinkansenStops+1) },
+	} {
+		bad := cfg.GetSnapshot().Shinkansen
+		mutate(&bad)
+		if cfg.UpdateShinkansen(bad) == nil {
+			t.Errorf("%s: an invalid update is rejected", name)
+		}
+	}
+}

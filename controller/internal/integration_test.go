@@ -289,3 +289,72 @@ func TestTrainDisplay(t *testing.T) {
 		t.Fatal("no preview frame from the train display")
 	}
 }
+
+// TestShinkansenDisplay drives the Shinkansen display through the real media
+// core: a missing font is reported, and with one each pattern plays.
+func TestShinkansenDisplay(t *testing.T) {
+	bin := coreBinary(t)
+	font := os.Getenv("SHINKANSEN_TEST_FONT")
+	if font == "" {
+		for _, p := range []string{"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc"} {
+			if _, err := os.Stat(p); err == nil {
+				font = p
+			}
+		}
+	}
+	newCfg := func(fontPath string) *config.Config {
+		s := config.DefaultShinkansen()
+		s.FontPath = fontPath
+		return &config.Config{
+			Canvas:     config.CanvasConfig{Width: 1920, Height: 540, FPS: 30},
+			Displays:   []config.DisplayConfig{{ID: "d", Name: "d", IP: "127.0.0.1", Port: 18561, Width: 1920, Height: 540}},
+			Pipeline:   config.PipelineConfig{Encoder: "software"},
+			Shinkansen: s,
+		}
+	}
+
+	c := core.New(bin)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	if err := c.Configure(newCfg("/nonexistent/font.ttf")); err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	if err := c.Play("shinkansen", "nozomi"); err == nil {
+		t.Fatal("playing the Shinkansen display without its font should fail")
+	}
+	if font == "" {
+		t.Skip("no Japanese font (set SHINKANSEN_TEST_FONT)")
+	}
+	if err := c.Configure(newCfg(font)); err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	if err := c.Play("shinkansen", "nozomi"); err != nil {
+		t.Fatalf("play: %v", err)
+	}
+	defer c.Stop()
+	if err := c.SetBPM(128); err != nil {
+		t.Fatalf("SetBPM: %v", err)
+	}
+	// Patterns switch live, and the pattern is the scene's target.
+	for _, pattern := range []string{"hikari", "kodama", "nozomi"} {
+		if err := c.Switch("shinkansen", pattern, "cut", 0); err != nil {
+			t.Fatalf("switch to %s: %v", pattern, err)
+		}
+		sc := c.Status().Scene
+		if sc.ActiveSource != "shinkansen" || sc.ActiveTarget != pattern {
+			t.Fatalf("scene = %+v, want shinkansen/%s", sc, pattern)
+		}
+	}
+	frames := c.Preview().Subscribe()
+	select {
+	case f := <-frames:
+		if len(f) == 0 {
+			t.Fatal("empty preview frame")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no preview frame from the Shinkansen display")
+	}
+}
