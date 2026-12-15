@@ -1,7 +1,7 @@
 //! The pipeline as the controller drives it: configuration, start/stop, scene
 //! switching and status. One `Engine` lives for the whole process.
 
-use crate::config::{CanvasConfig, DisplayConfig, PipelineConfig, ShinkansenConfig, TrainConfig};
+use crate::config::{CanvasConfig, DisplayConfig, Jr313Config, PipelineConfig, ShinkansenConfig, TrainConfig};
 use crate::encoder::Encoder;
 use crate::mixer::{Mixer, SceneStatus, Transition};
 use crate::preview::Preview;
@@ -37,6 +37,7 @@ pub struct Engine {
     pipeline: PipelineConfig,
     train: TrainConfig,
     shinkansen: ShinkansenConfig,
+    jr313: Jr313Config,
     /// The BPM of the train display, kept across restarts of the mixer.
     bpm: BpmHandle,
     senders: Vec<Arc<DisplaySender>>,
@@ -72,6 +73,7 @@ impl Engine {
         pipeline: PipelineConfig,
         train: TrainConfig,
         shinkansen: ShinkansenConfig,
+        jr313: Jr313Config,
     ) -> anyhow::Result<()> {
         let mut senders = Vec::with_capacity(displays.len());
         for d in &displays {
@@ -85,6 +87,7 @@ impl Engine {
         self.pipeline = pipeline;
         self.train = train;
         self.shinkansen = shinkansen;
+        self.jr313 = jr313;
         self.senders = senders;
 
         if !self.running {
@@ -96,7 +99,7 @@ impl Engine {
         }
         let mixer = self.mixer.as_ref().expect("running pipeline has a mixer");
         mixer.set_displays(&self.displays);
-        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.bpm.clone());
+        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.jr313.clone(), self.bpm.clone());
         self.encoder.start(self.canvas.resolve(), &self.displays, &self.senders, &self.pipeline, &|| mixer.subscribe())
     }
 
@@ -136,7 +139,7 @@ impl Engine {
 
         let canvas = self.canvas.resolve();
         let mixer = Mixer::start(canvas, &self.displays)?;
-        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.bpm.clone());
+        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.jr313.clone(), self.bpm.clone());
         // The source must start, otherwise play would report success with no picture.
         mixer.switch_source(&mode, &target, Transition::Cut, 0)?;
         self.encoder

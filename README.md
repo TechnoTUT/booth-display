@@ -368,6 +368,23 @@ The Web GUI also holds the whole line: *Pick the stops from the Tokaido Shinkans
 
 The numbers are examples inside the blocks of the Tokaido Shinkansen (のぞみ 230-293, ひかり 630-660 台, こだま 800-857), not trains looked up in the timetable. Each train has its `name`, `number`, `car`, `seat` (`reserved`, `non_reserved` or `green`; set per train, because the non-reserved cars change with the service and the season), `destination` and `stops`, each text in Japanese (`ja`) and English (`en`). `hold_sec`, `bpm_sec`, `scroll_px_per_sec`, the colors (`#rrggbb`) and `font_path` (Noto Sans CJK Regular by default) are shared. The font and `plmux_url` of the Meitetsu display (above) are read from `config.yaml` only.
 
+### JR Central 313 series display
+
+The `jr313` source (Source: *JR Central 313 Series*, or the *JR Central 313 Series* tile in Scenes) is the one-line LED display above the doors of a 313 series train of JR Central, as it is seen in videos of the Tokaido Line: a black bezel with a dot matrix of orange LEDs. The display is one long matrix over all the displays (the text goes across the bezels), or, with `layout: each`, one matrix on each of the three, with the same text, as a train has one above each door. The text is rasterized at the height of the matrix and thresholded into dots, so it looks like the 16-dot fonts of the real display.
+
+It announces a trip along the line, one station per round: the station the train is at (fixed; two-character names are set apart, "舞　阪"), `この列車は、普通列車 豊橋 行きです。 次は 弁天島 です。` scrolling, then in English (`This is the local train bound for Toyohashi(CA-42) stopping at all stations. The next stop is Bentenjima(CA-37).`), `次は　弁天島` fixed, the BPM (`ただいま 128 BPM`, as on the Shinkansen display: the real display has no speed), and `まもなく、 弁天島 です。 Arriving at Bentenjima(CA-37).` scrolling. The next round is for the next station, and the end of the route goes back to the start.
+
+The Web GUI (Config tab, *JR Central 313 Series Display*) picks the trip: the line (the whole Tokaido Main Line of JR Central, Atami CA00 to Maibara CA83, 84 stations in `controller/frontend/src/data/jrc-lines.json`), the station to start from and the destination (in either direction), the stops between them (check boxes: all stops for a local train; a new rapid train stops only where you tick), the station where the display starts, whether it goes on to the next station, the timing and the color of the LEDs. `jr313:` in `config.yaml` holds the same fields (`route` is the list of stops in order, each with `ja`, `en` and `code`).
+
+| Fact | Evidence |
+|---|---|
+| A one-line LED of orange dots in a black bezel, no station number badge, no car number, no speed | Videos of the display, read with an AI-assisted lookup that gave the video URLs and the times where the display is best seen (e.g. youtube.com/watch?v=BphjcKju7RI at 0:03-0:55, jTOJxu6ehGk at 0:00-0:32 and 3:04-5:27, d-NEef9ppJU at 0:25-0:52, TBaNMscVpF8 at 0:55-3:14), and the thumbnails of those videos, checked by eye |
+| The messages, their order and the English sentences (`This is the local train bound for ...`, `The next stop is ...`, `Arriving at ...`, `次は`, `まもなく、 ... です。`) | The same lookup. How long a message stays is from it (about 10 s for the Japanese and 17 s for the English at the speed of the real panel), not measured by me |
+| The station numbers are written `(CA-42)` after the English name, not in a badge; some videos show none | The same lookup; the numbers are on the English text only |
+| `新快速` with `new rapid train ... with limited stops` | The same lookup (one video). Other types (快速, 特別快速, 区間快速) are not in the videos, so there are no presets for them |
+| Stations, readings, English names, CA00-CA83, the line symbol `CA` and the orange line color | JR Central's own station numbering map (the second page of its press release of 13 December 2017, jr-central.co.jp/news/release/_pdf/000035928.pdf), read by eye for all 84 stations except CA30 (Mikuriya, opened in 2020 with the number JR Central had left free, as the Japanese Wikipedia says). `tools/lines/jrc_tokaido.py` checks every number and name against the station tables of the Japanese Wikipedia articles on the Tokaido Line and stops on a difference. The macrons of the official map are dropped, as a dot matrix cannot show them. `go test` checks CA00 to CA83 without a gap |
+| The panel has 22 rows of dots with the text 16 rows high, and the scroll speed | Not confirmed: from how the display looks in the thumbnails. `scroll_cols_per_sec` is configurable |
+
 ---
 
 ## License

@@ -7,6 +7,7 @@ import {
 import type { DisplayConfig } from '../types'
 import TrainSettings from './TrainSettings.vue'
 import ShinkansenSettings from './ShinkansenSettings.vue'
+import Jr313Settings from './Jr313Settings.vue'
 
 defineProps<{
   editableDisplays: DisplayConfig[]
@@ -142,5 +143,6 @@ const emit = defineEmits<{
 
     <TrainSettings />
     <ShinkansenSettings />
+    <Jr313Settings />
   </div>
 </template>

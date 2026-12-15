@@ -71,3 +71,16 @@ shinkansen:
     bpm_sec: 5 # seconds the BPM stays
     scroll_px_per_sec: 360 # speed of a stop list that does not fit
     font_path: "" # a Japanese font file; empty = Noto Sans CJK Regular installed by fonts-noto-cjk
+jr313:
+    # The JR Central 313 series display source: the one-line LED above the doors, announcing a trip station by station
+    # in Japanese and English, with the BPM of the tempo master of plmux between the messages. Every field is optional
+    # (the default is a local train from Hamamatsu to Toyohashi); the Web GUI picks the line section and the stops.
+    advance: true # go on to the next station after each round
+    show_numbers: true # the station numbers after the English names, like "(CA-42)"
+    stopped_sec: 4 # seconds the station name stays
+    next_sec: 6 # seconds "次は ..." stays
+    bpm_sec: 5 # seconds the BPM stays
+    scroll_cols_per_sec: 60 # scroll speed in dot columns
+    color: "#FF6A1F" # the LED color
+    layout: one # "one": a single long display over all the displays; "each": one on each of the three
+    font_path: "" # a Japanese font file; empty = Noto Sans CJK Regular installed by fonts-noto-cjk

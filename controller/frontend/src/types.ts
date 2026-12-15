@@ -132,3 +132,25 @@ export interface ShinkansenConfig {
   line_color: string
   font_path: string
 }
+
+export interface JR313Station {
+  ja: string
+  en: string
+  code: string
+}
+
+export interface JR313Config {
+  kind: Bilingual
+  stopping_en: string
+  route: JR313Station[]
+  position: number
+  advance: boolean
+  show_numbers: boolean
+  stopped_sec: number
+  next_sec: number
+  bpm_sec: number
+  scroll_cols_per_sec: number
+  color: string
+  layout: 'one' | 'each'
+  font_path: string
+}

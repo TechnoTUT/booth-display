@@ -21,7 +21,7 @@ flowchart TB
 
         subgraph Core["Media core: booth-core (Rust)"]
             subgraph MediaSources["Input sources"]
-                TestPattern["Test pattern / logo / train and Shinkansen displays"]
+                TestPattern["Test pattern / logo / train, Shinkansen and 313 series displays"]
                 VideoFile["Local video file / testsrc (ffmpeg)"]
                 NDISource["NDI (moip-engine ndi crate, libndi)"]
             end
@@ -86,6 +86,7 @@ flowchart TB
 - Input sources:
   - Built-in test pattern and logo crawl (generated in Rust)
   - Shinkansen display (`shinkansen.rs`): the N700S sign, a second "sign" source next to the Meitetsu display. The top row is drawn once per language (Japanese, English); the lower row is drawn each frame: the stop list from a prerendered bitmap (it holds when it fits and scrolls, pausing at both ends, when it does not) and the BPM in turn, so the cycle is stops (ja), BPM, stops (en), BPM. The pattern (`nozomi`, `hikari`, `kodama`) is the source's target, and the mixer keeps one built sign per pattern. Both signs are built outside the mixer's lock by `build_sign`, and `set_signs` rebuilds only the ones on screen.
+  - 313 series display (`jr313.rs`): a third "sign" source, the one-line LED above the doors of a JR Central 313 series train. A dot matrix (22 rows, in a bezel) spans the whole canvas (about 283 columns), or, with `layout: each`, there is one on each display (about 142 columns) with the same text. Text is rasterized at 16 dots with the same typesetter and thresholded into dots; the unlit dots, the bezels and the wall are drawn once, and a frame draws only the lit dots from a sprite. A round is a list of timed steps (fixed text, scrolling text, blank, the BPM) built for one station of the route; scrolling takes (columns + text width) / speed, and the next round is built when the last step ends
   - Meitetsu display (`train.rs`, the `train` source): a destination sign drawn in Rust that shows the BPM of plmux's tempo master and cycles its texts through kanji, hiragana and English (one pre-drawn layer per script, switched every `cycle_sec`). Text is rasterized once with `fontdue` from a Japanese font loaded at run time (`train.font_path`, else the system's Noto Sans CJK); a frame only blits the BPM digits and the scrolled ticker. The display is built when the source is switched to, outside the mixer's lock because parsing the full CJK font takes most of a second (the parsed font is kept for the next build), so a missing font is reported by that `start`/`switch` and not at startup. Applying the configuration (the Web GUI's `POST /api/train` saves the texts and does so) rebuilds the display only while it is on screen. The BPM is an atomic (hundredths) in the engine that outlives mixer restarts; the `bpm` command is answered with a reply but not with a status event, because it arrives as often as the tempo changes
   - Local video file and ffmpeg `testsrc`, read from an ffmpeg child as raw BGRX
   - NDI network video (received in-process, scaled onto the canvas)

@@ -18,6 +18,7 @@ mod ffsource;
 mod flv;
 mod frame;
 mod logo;
+mod jr313;
 mod mixer;
 mod nv12;
 mod ndi_input;
@@ -35,7 +36,7 @@ mod vaenc;
 mod x264;
 mod x264enc;
 
-use config::{CanvasConfig, DisplayConfig, PipelineConfig, ShinkansenConfig, TrainConfig};
+use config::{CanvasConfig, DisplayConfig, Jr313Config, PipelineConfig, ShinkansenConfig, TrainConfig};
 use engine::Engine;
 use mixer::Transition;
 use serde::Deserialize;
@@ -61,6 +62,8 @@ enum Command {
         train: TrainConfig,
         #[serde(default)]
         shinkansen: ShinkansenConfig,
+        #[serde(default)]
+        jr313: Jr313Config,
     },
     Start {
         #[serde(default)]
@@ -183,8 +186,8 @@ fn run_engine() {
                 reply(id, Ok(json!({})));
                 continue;
             }
-            Command::Configure { canvas, displays, pipeline, train, shinkansen } => {
-                engine.lock().unwrap().configure(canvas, displays, pipeline, train, shinkansen).map(|_| json!({}))
+            Command::Configure { canvas, displays, pipeline, train, shinkansen, jr313 } => {
+                engine.lock().unwrap().configure(canvas, displays, pipeline, train, shinkansen, jr313).map(|_| json!({}))
             }
             Command::Start { mode, target } => engine.lock().unwrap().start(&mode, &target).map(|_| json!({})),
             Command::Stop => {

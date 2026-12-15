@@ -139,12 +139,12 @@ impl Surface<'_> {
 }
 
 pub(crate) struct Glyph {
-    xmin: i32,
-    ymin: i32,
-    w: usize,
-    h: usize,
-    advance: f32,
-    coverage: Vec<u8>,
+    pub(crate) xmin: i32,
+    pub(crate) ymin: i32,
+    pub(crate) w: usize,
+    pub(crate) h: usize,
+    pub(crate) advance: f32,
+    pub(crate) coverage: Vec<u8>,
 }
 
 /// Text drawing with one font. Glyphs can be squeezed horizontally, as the

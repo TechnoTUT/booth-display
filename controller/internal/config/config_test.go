@@ -125,3 +125,61 @@ func TestShinkansenDefaultsAndUpdate(t *testing.T) {
 		}
 	}
 }
+
+func TestJR313DefaultsAndUpdate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("jr313:\n  font_path: /f.ttc\n  stopped_sec: 2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := cfg.GetSnapshot().JR313
+	if j.StoppedSec != 2 || len(j.Route) != 9 || !j.Advance || !j.ShowNumbers || j.Color != "#FF6A1F" || j.Layout != "one" {
+		t.Errorf("a file that sets one field keeps the defaults: %+v", j)
+	}
+
+	// The snapshot does not share the route with the configuration.
+	j.Route[0].JA = "changed"
+	if cfg.GetSnapshot().JR313.Route[0].JA != "浜松" {
+		t.Error("the snapshot shares the route with the configuration")
+	}
+
+	upd := cfg.GetSnapshot().JR313
+	upd.Route = []JR313Station{{"岐阜", "Gifu", "CA74"}, {"西岐阜", "Nishi-Gifu", "CA75"}, {"大垣", "Ogaki", "CA77"}}
+	upd.Kind = Bilingual{"新快速", "new rapid train"}
+	upd.StoppingEN = "with limited stops"
+	upd.Advance = false
+	upd.FontPath = "/evil.ttf" // not settable from the web UI
+	if err := cfg.UpdateJR313(upd); err != nil {
+		t.Fatal(err)
+	}
+	got := cfg.GetSnapshot().JR313
+	if len(got.Route) != 3 || got.Advance || got.Kind.JA != "新快速" || got.FontPath != "/f.ttc" {
+		t.Errorf("update = %+v", got)
+	}
+	reloaded, err := LoadConfig(path)
+	if err != nil || len(reloaded.JR313.Route) != 3 || reloaded.JR313.Advance {
+		t.Errorf("not saved: %v %+v", err, reloaded.JR313)
+	}
+
+	for name, mutate := range map[string]func(*JR313Config){
+		"one station":    func(c *JR313Config) { c.Route = c.Route[:1] },
+		"position":       func(c *JR313Config) { c.Position = 5 },
+		"no name":        func(c *JR313Config) { c.Route[1].EN = "" },
+		"station number": func(c *JR313Config) { c.Route[1].Code = "ca-75" },
+		"seconds":        func(c *JR313Config) { c.NextSec = 0 },
+		"speed":          func(c *JR313Config) { c.ScrollColsPerSec = 1000 },
+		"color":          func(c *JR313Config) { c.Color = "orange" },
+		"layout":         func(c *JR313Config) { c.Layout = "three" },
+		"too long":       func(c *JR313Config) { c.StoppingEN = strings.Repeat("x", 49) },
+	} {
+		bad := cfg.GetSnapshot().JR313
+		mutate(&bad)
+		if cfg.UpdateJR313(bad) == nil {
+			t.Errorf("%s: an invalid update is rejected", name)
+		}
+	}
+}

@@ -302,7 +302,7 @@ func (c *Client) request(cmd map[string]any, timeout time.Duration) (reply, erro
 // Configure sends the canvas, display and encoder settings.
 func (c *Client) Configure(cfg *config.Config) error {
 	snap := cfg.GetSnapshot()
-	cmd := map[string]any{"cmd": "configure", "canvas": snap.Canvas, "displays": snap.Displays, "pipeline": snap.Pipeline, "train": snap.Train, "shinkansen": snap.Shinkansen}
+	cmd := map[string]any{"cmd": "configure", "canvas": snap.Canvas, "displays": snap.Displays, "pipeline": snap.Pipeline, "train": snap.Train, "shinkansen": snap.Shinkansen, "jr313": snap.JR313}
 	c.mu.Lock()
 	c.configure = cmd
 	c.mu.Unlock()
