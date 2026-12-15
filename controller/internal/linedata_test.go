@@ -1,0 +1,131 @@
+package controller_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// The line presets of the Web GUI are data files: every station of a line, in
+// order, with its reading, its English name and its station number.
+
+type lineStation struct {
+	Kanji    string `json:"kanji"`
+	Hiragana string `json:"hiragana"`
+	English  string `json:"english"`
+	Code     string `json:"code"`
+	Number   string `json:"number"`
+}
+
+type lineRoute struct {
+	ID       string        `json:"id"`
+	Name     string        `json:"name"`
+	Stations []lineStation `json:"stations"`
+}
+
+type lineFile struct {
+	Source string      `json:"source"`
+	Routes []lineRoute `json:"routes"`
+}
+
+func loadLines(t *testing.T, name string) lineFile {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "frontend", "src", "data", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f lineFile
+	if err := json.Unmarshal(data, &f); err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	if f.Source == "" || len(f.Routes) == 0 {
+		t.Fatalf("%s: no source or no routes", name)
+	}
+	return f
+}
+
+var englishName = regexp.MustCompile(`^[A-Za-z]+([ ・-][A-Za-z]+)*$`)
+
+// checkRoutes holds for every file: names are complete, a station has a code
+// and a number or neither, and no station number is used twice in a route.
+func checkRoutes(t *testing.T, f lineFile) {
+	t.Helper()
+	for _, r := range f.Routes {
+		if r.ID == "" || r.Name == "" || len(r.Stations) < 2 {
+			t.Errorf("route %+v is incomplete", r.ID)
+		}
+		used := map[string]string{}
+		for _, s := range r.Stations {
+			if s.Kanji == "" || s.Hiragana == "" || s.English == "" {
+				t.Errorf("%s: %+v lacks a name", r.ID, s)
+			}
+			for _, v := range []string{s.Kanji, s.Hiragana, s.English} {
+				if v != strings.TrimSpace(v) {
+					t.Errorf("%s: %q has spaces or a tab around it", r.ID, v)
+				}
+			}
+			if !englishName.MatchString(s.English) {
+				t.Errorf("%s: English name %q has characters a sign cannot show", r.ID, s.English)
+			}
+			if (s.Code == "") != (s.Number == "") {
+				t.Errorf("%s: %s has a code or a number but not both", r.ID, s.Kanji)
+			}
+			if s.Code == "" {
+				continue
+			}
+			key := s.Code + s.Number
+			if other, ok := used[key]; ok {
+				t.Errorf("%s: %s is used by %s and %s", r.ID, key, other, s.Kanji)
+			}
+			used[key] = s.Kanji
+		}
+	}
+}
+
+// checkSequence asserts that the stations of one symbol in a route are numbered
+// first..last without gaps, in the order of the route.
+func checkSequence(t *testing.T, f lineFile, route, symbol string, first, last int) {
+	t.Helper()
+	for _, r := range f.Routes {
+		if r.ID != route {
+			continue
+		}
+		var got []int
+		for _, s := range r.Stations {
+			if s.Code == symbol {
+				n, err := strconv.Atoi(s.Number)
+				if err != nil {
+					t.Fatalf("%s: number %q", route, s.Number)
+				}
+				got = append(got, n)
+			}
+		}
+		if len(got) != last-first+1 {
+			t.Errorf("%s %s: %d stations, want %d (%d to %d): %v", route, symbol, len(got), last-first+1, first, last, got)
+			return
+		}
+		for i, n := range got {
+			if n != first+i {
+				t.Errorf("%s %s: number %d at position %d, want %d: %v", route, symbol, n, i, first+i, got)
+				return
+			}
+		}
+		return
+	}
+	t.Errorf("no route %q", route)
+}
+
+func TestMeitetsuLines(t *testing.T) {
+	f := loadLines(t, "meitetsu-lines.json")
+	checkRoutes(t, f)
+	if len(f.Routes) != 16 {
+		t.Errorf("%d routes, want the 16 line pages of Meitetsu", len(f.Routes))
+	}
+	checkSequence(t, f, "line01", "NH", 1, 60) // Nagoya Main Line: Toyohashi to Meitetsu Gifu
+	checkSequence(t, f, "line12", "IY", 1, 17) // Inuyama Line: Shin-Unuma is IY 17
+	checkSequence(t, f, "line16", "ST", 1, 20) // Seto Line
+}
