@@ -1,0 +1,599 @@
+{
+ "source": "https://jr-central.co.jp/news/release/_pdf/000035928.pdf",
+ "routes": [
+  {
+   "id": "tokaido",
+   "name": "東海道本線 (JR東海)",
+   "stations": [
+    {
+     "kanji": "熱海",
+     "hiragana": "あたみ",
+     "english": "Atami",
+     "code": "CA",
+     "number": "00"
+    },
+    {
+     "kanji": "函南",
+     "hiragana": "かんなみ",
+     "english": "Kannami",
+     "code": "CA",
+     "number": "01"
+    },
+    {
+     "kanji": "三島",
+     "hiragana": "みしま",
+     "english": "Mishima",
+     "code": "CA",
+     "number": "02"
+    },
+    {
+     "kanji": "沼津",
+     "hiragana": "ぬまづ",
+     "english": "Numazu",
+     "code": "CA",
+     "number": "03"
+    },
+    {
+     "kanji": "片浜",
+     "hiragana": "かたはま",
+     "english": "Katahama",
+     "code": "CA",
+     "number": "04"
+    },
+    {
+     "kanji": "原",
+     "hiragana": "はら",
+     "english": "Hara",
+     "code": "CA",
+     "number": "05"
+    },
+    {
+     "kanji": "東田子の浦",
+     "hiragana": "ひがしたごのうら",
+     "english": "Higashi-Tagonoura",
+     "code": "CA",
+     "number": "06"
+    },
+    {
+     "kanji": "吉原",
+     "hiragana": "よしわら",
+     "english": "Yoshiwara",
+     "code": "CA",
+     "number": "07"
+    },
+    {
+     "kanji": "富士",
+     "hiragana": "ふじ",
+     "english": "Fuji",
+     "code": "CA",
+     "number": "08"
+    },
+    {
+     "kanji": "富士川",
+     "hiragana": "ふじかわ",
+     "english": "Fujikawa",
+     "code": "CA",
+     "number": "09"
+    },
+    {
+     "kanji": "新蒲原",
+     "hiragana": "しんかんばら",
+     "english": "Shin-Kambara",
+     "code": "CA",
+     "number": "10"
+    },
+    {
+     "kanji": "蒲原",
+     "hiragana": "かんばら",
+     "english": "Kambara",
+     "code": "CA",
+     "number": "11"
+    },
+    {
+     "kanji": "由比",
+     "hiragana": "ゆい",
+     "english": "Yui",
+     "code": "CA",
+     "number": "12"
+    },
+    {
+     "kanji": "興津",
+     "hiragana": "おきつ",
+     "english": "Okitsu",
+     "code": "CA",
+     "number": "13"
+    },
+    {
+     "kanji": "清水",
+     "hiragana": "しみず",
+     "english": "Shimizu",
+     "code": "CA",
+     "number": "14"
+    },
+    {
+     "kanji": "草薙",
+     "hiragana": "くさなぎ",
+     "english": "Kusanagi",
+     "code": "CA",
+     "number": "15"
+    },
+    {
+     "kanji": "東静岡",
+     "hiragana": "ひがししずおか",
+     "english": "Higashi-Shizuoka",
+     "code": "CA",
+     "number": "16"
+    },
+    {
+     "kanji": "静岡",
+     "hiragana": "しずおか",
+     "english": "Shizuoka",
+     "code": "CA",
+     "number": "17"
+    },
+    {
+     "kanji": "安倍川",
+     "hiragana": "あべかわ",
+     "english": "Abekawa",
+     "code": "CA",
+     "number": "18"
+    },
+    {
+     "kanji": "用宗",
+     "hiragana": "もちむね",
+     "english": "Mochimune",
+     "code": "CA",
+     "number": "19"
+    },
+    {
+     "kanji": "焼津",
+     "hiragana": "やいづ",
+     "english": "Yaizu",
+     "code": "CA",
+     "number": "20"
+    },
+    {
+     "kanji": "西焼津",
+     "hiragana": "にしやいづ",
+     "english": "Nishi-Yaizu",
+     "code": "CA",
+     "number": "21"
+    },
+    {
+     "kanji": "藤枝",
+     "hiragana": "ふじえだ",
+     "english": "Fujieda",
+     "code": "CA",
+     "number": "22"
+    },
+    {
+     "kanji": "六合",
+     "hiragana": "ろくごう",
+     "english": "Rokugo",
+     "code": "CA",
+     "number": "23"
+    },
+    {
+     "kanji": "島田",
+     "hiragana": "しまだ",
+     "english": "Shimada",
+     "code": "CA",
+     "number": "24"
+    },
+    {
+     "kanji": "金谷",
+     "hiragana": "かなや",
+     "english": "Kanaya",
+     "code": "CA",
+     "number": "25"
+    },
+    {
+     "kanji": "菊川",
+     "hiragana": "きくがわ",
+     "english": "Kikugawa",
+     "code": "CA",
+     "number": "26"
+    },
+    {
+     "kanji": "掛川",
+     "hiragana": "かけがわ",
+     "english": "Kakegawa",
+     "code": "CA",
+     "number": "27"
+    },
+    {
+     "kanji": "愛野",
+     "hiragana": "あいの",
+     "english": "Aino",
+     "code": "CA",
+     "number": "28"
+    },
+    {
+     "kanji": "袋井",
+     "hiragana": "ふくろい",
+     "english": "Fukuroi",
+     "code": "CA",
+     "number": "29"
+    },
+    {
+     "kanji": "御厨",
+     "hiragana": "みくりや",
+     "english": "Mikuriya",
+     "code": "CA",
+     "number": "30"
+    },
+    {
+     "kanji": "磐田",
+     "hiragana": "いわた",
+     "english": "Iwata",
+     "code": "CA",
+     "number": "31"
+    },
+    {
+     "kanji": "豊田町",
+     "hiragana": "とよだちょう",
+     "english": "Toyodacho",
+     "code": "CA",
+     "number": "32"
+    },
+    {
+     "kanji": "天竜川",
+     "hiragana": "てんりゅうがわ",
+     "english": "Tenryugawa",
+     "code": "CA",
+     "number": "33"
+    },
+    {
+     "kanji": "浜松",
+     "hiragana": "はままつ",
+     "english": "Hamamatsu",
+     "code": "CA",
+     "number": "34"
+    },
+    {
+     "kanji": "高塚",
+     "hiragana": "たかつか",
+     "english": "Takatsuka",
+     "code": "CA",
+     "number": "35"
+    },
+    {
+     "kanji": "舞阪",
+     "hiragana": "まいさか",
+     "english": "Maisaka",
+     "code": "CA",
+     "number": "36"
+    },
+    {
+     "kanji": "弁天島",
+     "hiragana": "べんてんじま",
+     "english": "Bentenjima",
+     "code": "CA",
+     "number": "37"
+    },
+    {
+     "kanji": "新居町",
+     "hiragana": "あらいまち",
+     "english": "Araimachi",
+     "code": "CA",
+     "number": "38"
+    },
+    {
+     "kanji": "鷲津",
+     "hiragana": "わしづ",
+     "english": "Washizu",
+     "code": "CA",
+     "number": "39"
+    },
+    {
+     "kanji": "新所原",
+     "hiragana": "しんじょはら",
+     "english": "Shinjohara",
+     "code": "CA",
+     "number": "40"
+    },
+    {
+     "kanji": "二川",
+     "hiragana": "ふたがわ",
+     "english": "Futagawa",
+     "code": "CA",
+     "number": "41"
+    },
+    {
+     "kanji": "豊橋",
+     "hiragana": "とよはし",
+     "english": "Toyohashi",
+     "code": "CA",
+     "number": "42"
+    },
+    {
+     "kanji": "西小坂井",
+     "hiragana": "にしこざかい",
+     "english": "Nishi-Kozakai",
+     "code": "CA",
+     "number": "43"
+    },
+    {
+     "kanji": "愛知御津",
+     "hiragana": "あいちみと",
+     "english": "Aichi-Mito",
+     "code": "CA",
+     "number": "44"
+    },
+    {
+     "kanji": "三河大塚",
+     "hiragana": "みかわおおつか",
+     "english": "Mikawa-Otsuka",
+     "code": "CA",
+     "number": "45"
+    },
+    {
+     "kanji": "三河三谷",
+     "hiragana": "みかわみや",
+     "english": "Mikawa-Miya",
+     "code": "CA",
+     "number": "46"
+    },
+    {
+     "kanji": "蒲郡",
+     "hiragana": "がまごおり",
+     "english": "Gamagori",
+     "code": "CA",
+     "number": "47"
+    },
+    {
+     "kanji": "三河塩津",
+     "hiragana": "みかわしおつ",
+     "english": "Mikawa-Shiotsu",
+     "code": "CA",
+     "number": "48"
+    },
+    {
+     "kanji": "三ケ根",
+     "hiragana": "さんがね",
+     "english": "Sangane",
+     "code": "CA",
+     "number": "49"
+    },
+    {
+     "kanji": "幸田",
+     "hiragana": "こうだ",
+     "english": "Koda",
+     "code": "CA",
+     "number": "50"
+    },
+    {
+     "kanji": "相見",
+     "hiragana": "あいみ",
+     "english": "Aimi",
+     "code": "CA",
+     "number": "51"
+    },
+    {
+     "kanji": "岡崎",
+     "hiragana": "おかざき",
+     "english": "Okazaki",
+     "code": "CA",
+     "number": "52"
+    },
+    {
+     "kanji": "西岡崎",
+     "hiragana": "にしおかざき",
+     "english": "Nishi-Okazaki",
+     "code": "CA",
+     "number": "53"
+    },
+    {
+     "kanji": "安城",
+     "hiragana": "あんじょう",
+     "english": "Anjo",
+     "code": "CA",
+     "number": "54"
+    },
+    {
+     "kanji": "三河安城",
+     "hiragana": "みかわあんじょう",
+     "english": "Mikawa-Anjo",
+     "code": "CA",
+     "number": "55"
+    },
+    {
+     "kanji": "東刈谷",
+     "hiragana": "ひがしかりや",
+     "english": "Higashi-Kariya",
+     "code": "CA",
+     "number": "56"
+    },
+    {
+     "kanji": "野田新町",
+     "hiragana": "のだしんまち",
+     "english": "Noda-Shimmachi",
+     "code": "CA",
+     "number": "57"
+    },
+    {
+     "kanji": "刈谷",
+     "hiragana": "かりや",
+     "english": "Kariya",
+     "code": "CA",
+     "number": "58"
+    },
+    {
+     "kanji": "逢妻",
+     "hiragana": "あいづま",
+     "english": "Aizuma",
+     "code": "CA",
+     "number": "59"
+    },
+    {
+     "kanji": "大府",
+     "hiragana": "おおぶ",
+     "english": "Obu",
+     "code": "CA",
+     "number": "60"
+    },
+    {
+     "kanji": "共和",
+     "hiragana": "きょうわ",
+     "english": "Kyowa",
+     "code": "CA",
+     "number": "61"
+    },
+    {
+     "kanji": "南大高",
+     "hiragana": "みなみおおだか",
+     "english": "Minami-Odaka",
+     "code": "CA",
+     "number": "62"
+    },
+    {
+     "kanji": "大高",
+     "hiragana": "おおだか",
+     "english": "Odaka",
+     "code": "CA",
+     "number": "63"
+    },
+    {
+     "kanji": "笠寺",
+     "hiragana": "かさでら",
+     "english": "Kasadera",
+     "code": "CA",
+     "number": "64"
+    },
+    {
+     "kanji": "熱田",
+     "hiragana": "あつた",
+     "english": "Atsuta",
+     "code": "CA",
+     "number": "65"
+    },
+    {
+     "kanji": "金山",
+     "hiragana": "かなやま",
+     "english": "Kanayama",
+     "code": "CA",
+     "number": "66"
+    },
+    {
+     "kanji": "尾頭橋",
+     "hiragana": "おとうばし",
+     "english": "Otobashi",
+     "code": "CA",
+     "number": "67"
+    },
+    {
+     "kanji": "名古屋",
+     "hiragana": "なごや",
+     "english": "Nagoya",
+     "code": "CA",
+     "number": "68"
+    },
+    {
+     "kanji": "枇杷島",
+     "hiragana": "びわじま",
+     "english": "Biwajima",
+     "code": "CA",
+     "number": "69"
+    },
+    {
+     "kanji": "清洲",
+     "hiragana": "きよす",
+     "english": "Kiyosu",
+     "code": "CA",
+     "number": "70"
+    },
+    {
+     "kanji": "稲沢",
+     "hiragana": "いなざわ",
+     "english": "Inazawa",
+     "code": "CA",
+     "number": "71"
+    },
+    {
+     "kanji": "尾張一宮",
+     "hiragana": "おわりいちのみや",
+     "english": "Owari-Ichinomiya",
+     "code": "CA",
+     "number": "72"
+    },
+    {
+     "kanji": "木曽川",
+     "hiragana": "きそがわ",
+     "english": "Kisogawa",
+     "code": "CA",
+     "number": "73"
+    },
+    {
+     "kanji": "岐阜",
+     "hiragana": "ぎふ",
+     "english": "Gifu",
+     "code": "CA",
+     "number": "74"
+    },
+    {
+     "kanji": "西岐阜",
+     "hiragana": "にしぎふ",
+     "english": "Nishi-Gifu",
+     "code": "CA",
+     "number": "75"
+    },
+    {
+     "kanji": "穂積",
+     "hiragana": "ほづみ",
+     "english": "Hozumi",
+     "code": "CA",
+     "number": "76"
+    },
+    {
+     "kanji": "大垣",
+     "hiragana": "おおがき",
+     "english": "Ogaki",
+     "code": "CA",
+     "number": "77"
+    },
+    {
+     "kanji": "垂井",
+     "hiragana": "たるい",
+     "english": "Tarui",
+     "code": "CA",
+     "number": "78"
+    },
+    {
+     "kanji": "関ケ原",
+     "hiragana": "せきがはら",
+     "english": "Sekigahara",
+     "code": "CA",
+     "number": "79"
+    },
+    {
+     "kanji": "柏原",
+     "hiragana": "かしわばら",
+     "english": "Kashiwabara",
+     "code": "CA",
+     "number": "80"
+    },
+    {
+     "kanji": "近江長岡",
+     "hiragana": "おうみながおか",
+     "english": "Omi-Nagaoka",
+     "code": "CA",
+     "number": "81"
+    },
+    {
+     "kanji": "醒ケ井",
+     "hiragana": "さめがい",
+     "english": "Samegai",
+     "code": "CA",
+     "number": "82"
+    },
+    {
+     "kanji": "米原",
+     "hiragana": "まいばら",
+     "english": "Maibara",
+     "code": "CA",
+     "number": "83"
+    }
+   ]
+  }
+ ]
+}

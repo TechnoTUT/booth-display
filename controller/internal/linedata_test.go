@@ -162,3 +162,13 @@ func TestTokaidoShinkansenLines(t *testing.T) {
 		t.Errorf("Shin-Osaka is at %.1f km, want 552.6", prev)
 	}
 }
+
+func TestJRCentralTokaidoLine(t *testing.T) {
+	f := loadLines(t, "jrc-lines.json")
+	checkRoutes(t, f)
+	checkSequence(t, f, "tokaido", "CA", 0, 83) // Atami to Maibara, 84 stations
+	st := f.Routes[0].Stations
+	if st[0].Kanji != "熱海" || st[34].Kanji != "浜松" || st[42].Kanji != "豊橋" || st[68].Kanji != "名古屋" || st[83].Kanji != "米原" {
+		t.Errorf("Atami, Hamamatsu (CA34), Toyohashi (CA42), Nagoya (CA68) and Maibara (CA83) are not where JR Central numbers them")
+	}
+}
