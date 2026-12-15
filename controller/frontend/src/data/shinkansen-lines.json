@@ -1,0 +1,147 @@
+{
+ "source": "https://ja.wikipedia.org/wiki/東海道新幹線",
+ "routes": [
+  {
+   "id": "tokaido",
+   "name": "東海道新幹線",
+   "stations": [
+    {
+     "kanji": "東京",
+     "hiragana": "とうきょう",
+     "english": "Tokyo",
+     "code": "",
+     "number": "",
+     "km": 0.0
+    },
+    {
+     "kanji": "品川",
+     "hiragana": "しながわ",
+     "english": "Shinagawa",
+     "code": "",
+     "number": "",
+     "km": 6.8
+    },
+    {
+     "kanji": "新横浜",
+     "hiragana": "しんよこはま",
+     "english": "Shin-Yokohama",
+     "code": "",
+     "number": "",
+     "km": 28.8
+    },
+    {
+     "kanji": "小田原",
+     "hiragana": "おだわら",
+     "english": "Odawara",
+     "code": "",
+     "number": "",
+     "km": 83.9
+    },
+    {
+     "kanji": "熱海",
+     "hiragana": "あたみ",
+     "english": "Atami",
+     "code": "",
+     "number": "",
+     "km": 104.6
+    },
+    {
+     "kanji": "三島",
+     "hiragana": "みしま",
+     "english": "Mishima",
+     "code": "",
+     "number": "",
+     "km": 120.7
+    },
+    {
+     "kanji": "新富士",
+     "hiragana": "しんふじ",
+     "english": "Shin-Fuji",
+     "code": "",
+     "number": "",
+     "km": 146.2
+    },
+    {
+     "kanji": "静岡",
+     "hiragana": "しずおか",
+     "english": "Shizuoka",
+     "code": "",
+     "number": "",
+     "km": 180.2
+    },
+    {
+     "kanji": "掛川",
+     "hiragana": "かけがわ",
+     "english": "Kakegawa",
+     "code": "",
+     "number": "",
+     "km": 229.3
+    },
+    {
+     "kanji": "浜松",
+     "hiragana": "はままつ",
+     "english": "Hamamatsu",
+     "code": "",
+     "number": "",
+     "km": 257.1
+    },
+    {
+     "kanji": "豊橋",
+     "hiragana": "とよはし",
+     "english": "Toyohashi",
+     "code": "",
+     "number": "",
+     "km": 293.6
+    },
+    {
+     "kanji": "三河安城",
+     "hiragana": "みかわあんじょう",
+     "english": "Mikawa-Anjo",
+     "code": "",
+     "number": "",
+     "km": 336.3
+    },
+    {
+     "kanji": "名古屋",
+     "hiragana": "なごや",
+     "english": "Nagoya",
+     "code": "",
+     "number": "",
+     "km": 366.0
+    },
+    {
+     "kanji": "岐阜羽島",
+     "hiragana": "ぎふはしま",
+     "english": "Gifu-Hashima",
+     "code": "",
+     "number": "",
+     "km": 396.3
+    },
+    {
+     "kanji": "米原",
+     "hiragana": "まいばら",
+     "english": "Maibara",
+     "code": "",
+     "number": "",
+     "km": 445.9
+    },
+    {
+     "kanji": "京都",
+     "hiragana": "きょうと",
+     "english": "Kyoto",
+     "code": "",
+     "number": "",
+     "km": 513.6
+    },
+    {
+     "kanji": "新大阪",
+     "hiragana": "しんおおさか",
+     "english": "Shin-Osaka",
+     "code": "",
+     "number": "",
+     "km": 552.6
+    }
+   ]
+  }
+ ]
+}
