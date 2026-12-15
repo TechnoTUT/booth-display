@@ -21,7 +21,7 @@ flowchart TB
 
         subgraph Core["Media core: booth-core (Rust)"]
             subgraph MediaSources["Input sources"]
-                TestPattern["Test pattern / logo"]
+                TestPattern["Test pattern / logo / train display"]
                 VideoFile["Local video file / testsrc (ffmpeg)"]
                 NDISource["NDI (moip-engine ndi crate, libndi)"]
             end
@@ -73,8 +73,9 @@ flowchart TB
 ### (1) Backend (`controller/`, Go)
 - HTTP / WebSocket API and the Web GUI (`controller/frontend/`: Vue 3 Composition API, Vite, Tailwind CSS, TechnoTUT design system with dark and light themes). The Vite build output (`controller/web/dist`) is embedded through Go's `embed.FS`.
 - `config.yaml` loading and saving (`internal/config`).
+- `internal/plmux` follows the `/ws` WebSocket of plmux (`state` messages: `djLinkOnline`, `masterPlayer`, `masterBpm`, the tempo master's BPM with pitch) and sends changes to the core as `bpm` commands; no master deck or a lost connection sends 0 (shown as `---`). The last BPM is sent again after the core restarts.
 - `internal/core` runs `booth-core engine` and talks to it:
-  - **stdin → core**: one JSON command per line with an `id`: `configure` (canvas, displays, encoder), `start`, `stop`, `switch` (source, transition, duration), `discover` (NDI sources), `quit`. Closing stdin also makes the core stop and exit.
+  - **stdin → core**: one JSON command per line with an `id`: `configure` (canvas, displays, encoder, train display text), `bpm` (the train display's BPM), `start`, `stop`, `switch` (source, transition, duration), `discover` (NDI sources), `quit`. Closing stdin also makes the core stop and exit.
   - **core → stdout**: framed messages `[kind u8][flags u8][len u32 LE][payload]` (the framing of moip-engine's preview output): kind 0 is a JSON event (`ready`, `status`, `reply`), kind 2 a preview JPEG.
   - Every command gets a `reply` event; the core sends a `status` event (pipeline, scene, per-display metrics) just before each reply and every 500 ms. The API and the WebSocket telemetry (once a second) serve the latest status.
   - If the core exits unexpectedly, it is restarted after a second and given the last configuration and playback state again.
@@ -84,6 +85,7 @@ flowchart TB
 - Built on [moip-engine](https://github.com/TechnoTUT/moip-engine), included as a git submodule (`moip-engine/`). booth-core uses its `ndi` crate (runtime-loaded libndi bindings, `find_source`, `Receiver::capture_newest_video`); generic NDI functionality belongs there rather than in booth-core.
 - Input sources:
   - Built-in test pattern and logo crawl (generated in Rust)
+  - Meitetsu display (`train.rs`, the `train` source): a destination sign drawn in Rust that shows the BPM of plmux's tempo master and cycles its texts through kanji, hiragana and English (one pre-drawn layer per script, switched every `cycle_sec`). Text is rasterized once with `fontdue` from a Japanese font loaded at run time (`train.font_path`, else the system's Noto Sans CJK); a frame only blits the BPM digits and the scrolled ticker. The display is built when the source is switched to, outside the mixer's lock because parsing the full CJK font takes most of a second (the parsed font is kept for the next build), so a missing font is reported by that `start`/`switch` and not at startup. Applying the configuration (the Web GUI's `POST /api/train` saves the texts and does so) rebuilds the display only while it is on screen. The BPM is an atomic (hundredths) in the engine that outlives mixer restarts; the `bpm` command is answered with a reply but not with a status event, because it arrives as often as the tempo changes
   - Local video file and ffmpeg `testsrc`, read from an ffmpeg child as raw BGRX
   - NDI network video (received in-process, scaled onto the canvas)
 - Canvas mixer (`mixer.rs`):

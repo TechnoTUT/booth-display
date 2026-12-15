@@ -3,10 +3,11 @@
 //! crossfade, dip to black) without restarting the encoder, and fans every
 //! frame out to its subscribers by reference (no per-subscriber copy).
 
-use crate::config::{Canvas, DisplayConfig};
+use crate::config::{Canvas, DisplayConfig, TrainConfig};
 use crate::ffsource::FfSource;
 use crate::frame::{Frame, FramePool};
 use crate::logo::Logo;
+use crate::train::{BpmHandle, Train};
 use crate::ndi_input::NdiInput;
 use crate::scale::{blend_rows, scale_bytes};
 use crate::testpattern::TestPattern;
@@ -43,6 +44,10 @@ struct State {
     canvas: Canvas,
     test_pattern: TestPattern,
     logo: Logo,
+    /// Built when switched to (it loads a font), see `build_train`.
+    train: Option<Train>,
+    train_cfg: TrainConfig,
+    bpm: BpmHandle,
     ndi: Option<NdiInput>,
     ff: Option<FfSource>,
 
@@ -75,6 +80,13 @@ impl State {
                 self.logo.render(dst);
                 true
             }
+            "train" => match self.train.as_mut() {
+                Some(t) => {
+                    t.render(dst);
+                    true
+                }
+                None => false,
+            },
             _ => {
                 self.test_pattern.render(dst);
                 true
@@ -152,6 +164,9 @@ impl Mixer {
                 // Rasterized here, not on first use: it takes ~25 ms, which
                 // would stall the render loop.
                 logo: Logo::new(canvas),
+                train: None,
+                train_cfg: TrainConfig::default(),
+                bpm: BpmHandle::default(),
                 ndi: None,
                 ff: None,
                 last: None,
@@ -188,8 +203,47 @@ impl Mixer {
         st.test_pattern = TestPattern::new(st.canvas, displays);
     }
 
+    /// Builds the train display for the current settings, outside the state
+    /// lock: loading the font takes up to a second, which would stall every
+    /// frame. None when there is one already, unless `force`.
+    fn build_train(&self, force: bool) -> anyhow::Result<Option<Train>> {
+        let (canvas, cfg, bpm) = {
+            let st = self.inner.state.lock().unwrap();
+            if st.train.is_some() && !force {
+                return Ok(None);
+            }
+            (st.canvas, st.train_cfg.clone(), st.bpm.clone())
+        };
+        Train::new(canvas, &cfg, bpm).map(Some)
+    }
+
+    /// Sets what the train display shows and where its BPM comes from. One on
+    /// screen is rebuilt, and kept as it is when that fails; otherwise it is
+    /// dropped and built again when next switched to.
+    pub fn set_train(&self, cfg: TrainConfig, bpm: BpmHandle) {
+        let shown = {
+            let mut st = self.inner.state.lock().unwrap();
+            st.train_cfg = cfg;
+            st.bpm = bpm;
+            let shown = st.active_source == "train" || st.next_source == "train";
+            if !shown {
+                st.train = None;
+            }
+            shown
+        };
+        if !shown {
+            return;
+        }
+        // The old display stays on screen until the new one is ready.
+        match self.build_train(true) {
+            Ok(new) => self.inner.state.lock().unwrap().train = new,
+            Err(e) => eprintln!("[mixer] train display not updated: {e:#}"),
+        }
+    }
+
     /// Starts a transition to a new source.
     pub fn switch_source(&self, source_type: &str, target: &str, trans: Transition, duration_ms: u64) -> anyhow::Result<()> {
+        let train = if source_type == "train" { self.build_train(false)? } else { None };
         let mut st = self.inner.state.lock().unwrap();
         let duration_ms = if duration_ms == 0 { 500 } else { duration_ms };
 
@@ -230,6 +284,14 @@ impl Mixer {
             "logo" => {
                 st.stop_external();
                 ("logo", "technotut")
+            }
+            "train" => {
+                if train.is_some() {
+                    st.train = train;
+                }
+                anyhow::ensure!(st.train.is_some(), "the train display was dropped while switching to it");
+                st.stop_external();
+                ("train", "plmux")
             }
             _ => {
                 st.stop_external();
@@ -355,6 +417,33 @@ mod tests {
 
     fn canvas() -> Canvas {
         Canvas { width: 1920, height: 540, fps: 30 }
+    }
+
+    #[test]
+    fn train_needs_a_font_and_follows_the_bpm() {
+        use std::sync::atomic::Ordering;
+        let m = Mixer::start(canvas(), &[]).unwrap();
+        let cfg = |font: &str| TrainConfig { font_path: font.into(), ..Default::default() };
+
+        m.set_train(cfg("/nonexistent/font.ttf"), BpmHandle::default());
+        let err = m.switch_source("train", "", Transition::Cut, 0).unwrap_err();
+        assert!(err.to_string().contains("/nonexistent/font.ttf"), "{err}");
+        assert_eq!(m.status().active_source, "testpattern", "a failed switch changes nothing");
+
+        let Some(font) = std::env::var("TRAIN_TEST_FONT")
+            .ok()
+            .or_else(|| crate::train::DEFAULT_FONT_PATHS.iter().find(|p| std::path::Path::new(p).exists()).map(|p| p.to_string()))
+        else {
+            eprintln!("skipping: no Japanese font (set TRAIN_TEST_FONT)");
+            return;
+        };
+        let bpm = BpmHandle::default();
+        m.set_train(cfg(&font), bpm.clone());
+        m.switch_source("train", "", Transition::Cut, 0).unwrap();
+        assert_eq!(m.status().active_source, "train");
+        bpm.store(crate::train::encode_bpm(128.0), Ordering::Relaxed);
+        let rx = m.subscribe();
+        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok(), "the train display produces frames");
     }
 
     #[test]

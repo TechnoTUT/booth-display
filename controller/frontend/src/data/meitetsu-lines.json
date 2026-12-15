@@ -1,0 +1,910 @@
+{
+ "source": "https://www.meitetsu.co.jp/train/station_info/",
+ "routes": [
+  {
+   "id": "line01",
+   "name": "名古屋本線",
+   "stations": [
+    {
+     "kanji": "豊橋",
+     "hiragana": "とよはし",
+     "code": "NH",
+     "number": "01",
+     "english": "Toyohashi"
+    },
+    {
+     "kanji": "伊奈",
+     "hiragana": "いな",
+     "code": "NH",
+     "number": "02",
+     "english": "Ina"
+    },
+    {
+     "kanji": "小田渕",
+     "hiragana": "おだぶち",
+     "code": "NH",
+     "number": "03",
+     "english": "Odabuchi"
+    },
+    {
+     "kanji": "国府",
+     "hiragana": "こう",
+     "code": "NH",
+     "number": "04",
+     "english": "Ko"
+    },
+    {
+     "kanji": "御油",
+     "hiragana": "ごゆ",
+     "code": "NH",
+     "number": "05",
+     "english": "Goyu"
+    },
+    {
+     "kanji": "名電赤坂",
+     "hiragana": "めいでんあかさか",
+     "code": "NH",
+     "number": "06",
+     "english": "Meiden Akasaka"
+    },
+    {
+     "kanji": "名電長沢",
+     "hiragana": "めいでんながさわ",
+     "code": "NH",
+     "number": "07",
+     "english": "Meiden Nagasawa"
+    },
+    {
+     "kanji": "本宿",
+     "hiragana": "もとじゅく",
+     "code": "NH",
+     "number": "08",
+     "english": "Motojuku"
+    },
+    {
+     "kanji": "名電山中",
+     "hiragana": "めいでんやまなか",
+     "code": "NH",
+     "number": "09",
+     "english": "Meiden Yamanaka"
+    },
+    {
+     "kanji": "藤川",
+     "hiragana": "ふじかわ",
+     "code": "NH",
+     "number": "10",
+     "english": "Fujikawa"
+    },
+    {
+     "kanji": "美合",
+     "hiragana": "みあい",
+     "code": "NH",
+     "number": "11",
+     "english": "Miai"
+    },
+    {
+     "kanji": "男川",
+     "hiragana": "おとがわ",
+     "code": "NH",
+     "number": "12",
+     "english": "Otogawa"
+    },
+    {
+     "kanji": "東岡崎",
+     "hiragana": "ひがしおかざき",
+     "code": "NH",
+     "number": "13",
+     "english": "Higashi Okazaki"
+    },
+    {
+     "kanji": "岡崎公園前",
+     "hiragana": "おかざきこうえんまえ",
+     "code": "NH",
+     "number": "14",
+     "english": "Okazakikoen-mae"
+    },
+    {
+     "kanji": "矢作橋",
+     "hiragana": "やはぎばし",
+     "code": "NH",
+     "number": "15",
+     "english": "Yahagibashi"
+    },
+    {
+     "kanji": "宇頭",
+     "hiragana": "うとう",
+     "code": "NH",
+     "number": "16",
+     "english": "Uto"
+    },
+    {
+     "kanji": "新安城",
+     "hiragana": "しんあんじょう",
+     "code": "NH",
+     "number": "17",
+     "english": "Shin Anjo"
+    },
+    {
+     "kanji": "牛田",
+     "hiragana": "うしだ",
+     "code": "NH",
+     "number": "18",
+     "english": "Ushida"
+    },
+    {
+     "kanji": "知立",
+     "hiragana": "ちりゅう",
+     "code": "NH",
+     "number": "19",
+     "english": "Chiryu"
+    },
+    {
+     "kanji": "一ツ木",
+     "hiragana": "ひとつぎ",
+     "code": "NH",
+     "number": "20",
+     "english": "Hitotsugi"
+    },
+    {
+     "kanji": "富士松",
+     "hiragana": "ふじまつ",
+     "code": "NH",
+     "number": "21",
+     "english": "Fujimatsu"
+    },
+    {
+     "kanji": "豊明",
+     "hiragana": "とよあけ",
+     "code": "NH",
+     "number": "22",
+     "english": "Toyoake"
+    },
+    {
+     "kanji": "前後",
+     "hiragana": "ぜんご",
+     "code": "NH",
+     "number": "23",
+     "english": "Zengo"
+    },
+    {
+     "kanji": "中京競馬場前",
+     "hiragana": "ちゅうきょうけいばじょうまえ",
+     "code": "NH",
+     "number": "24",
+     "english": "Chukyo-keibajo-mae"
+    },
+    {
+     "kanji": "有松",
+     "hiragana": "ありまつ",
+     "code": "NH",
+     "number": "25",
+     "english": "Arimatsu"
+    },
+    {
+     "kanji": "左京山",
+     "hiragana": "さきょうやま",
+     "code": "NH",
+     "number": "26",
+     "english": "Sakyoyama"
+    },
+    {
+     "kanji": "鳴海",
+     "hiragana": "なるみ",
+     "code": "NH",
+     "number": "27",
+     "english": "Narumi"
+    },
+    {
+     "kanji": "本星崎",
+     "hiragana": "もとほしざき",
+     "code": "NH",
+     "number": "28",
+     "english": "Moto Hoshizaki"
+    },
+    {
+     "kanji": "本笠寺",
+     "hiragana": "もとかさでら",
+     "code": "NH",
+     "number": "29",
+     "english": "Moto Kasadera"
+    },
+    {
+     "kanji": "桜",
+     "hiragana": "さくら",
+     "code": "NH",
+     "number": "30",
+     "english": "Sakura"
+    },
+    {
+     "kanji": "呼続",
+     "hiragana": "よびつぎ",
+     "code": "NH",
+     "number": "31",
+     "english": "Yobitsugi"
+    },
+    {
+     "kanji": "堀田",
+     "hiragana": "ほりた",
+     "code": "NH",
+     "number": "32",
+     "english": "Horita"
+    },
+    {
+     "kanji": "神宮前",
+     "hiragana": "じんぐうまえ",
+     "code": "NH",
+     "number": "33",
+     "english": "Jingu-mae"
+    },
+    {
+     "kanji": "金山",
+     "hiragana": "かなやま",
+     "code": "NH",
+     "number": "34",
+     "english": "Kanayama"
+    },
+    {
+     "kanji": "山王",
+     "hiragana": "さんのう",
+     "code": "NH",
+     "number": "35",
+     "english": "Sanno"
+    },
+    {
+     "kanji": "名鉄名古屋",
+     "hiragana": "めいてつなごや",
+     "code": "NH",
+     "number": "36",
+     "english": "Meitetsu Nagoya"
+    },
+    {
+     "kanji": "栄生",
+     "hiragana": "さこう",
+     "code": "NH",
+     "number": "37",
+     "english": "Sako"
+    },
+    {
+     "kanji": "東枇杷島",
+     "hiragana": "ひがしびわじま",
+     "code": "NH",
+     "number": "38",
+     "english": "Higashi Biwajima"
+    },
+    {
+     "kanji": "西枇杷島",
+     "hiragana": "にしびわじま",
+     "code": "NH",
+     "number": "39",
+     "english": "Nishi Biwajima"
+    },
+    {
+     "kanji": "二ツ杁",
+     "hiragana": "ふたついり",
+     "code": "NH",
+     "number": "40",
+     "english": "Futatsu-iri"
+    },
+    {
+     "kanji": "新川橋",
+     "hiragana": "しんかわばし",
+     "code": "NH",
+     "number": "41",
+     "english": "Shinkawa-bashi"
+    },
+    {
+     "kanji": "須ケ口",
+     "hiragana": "すかぐち",
+     "code": "NH",
+     "number": "42",
+     "english": "Sukaguchi"
+    },
+    {
+     "kanji": "丸ノ内",
+     "hiragana": "まるのうち",
+     "code": "NH",
+     "number": "43",
+     "english": "Marunouchi"
+    },
+    {
+     "kanji": "新清洲",
+     "hiragana": "しんきよす",
+     "code": "NH",
+     "number": "44",
+     "english": "Shin Kiyosu"
+    },
+    {
+     "kanji": "大里",
+     "hiragana": "おおさと",
+     "code": "NH",
+     "number": "45",
+     "english": "Osato"
+    },
+    {
+     "kanji": "奥田",
+     "hiragana": "おくだ",
+     "code": "NH",
+     "number": "46",
+     "english": "Okuda"
+    },
+    {
+     "kanji": "国府宮",
+     "hiragana": "こうのみや",
+     "code": "NH",
+     "number": "47",
+     "english": "Konomiya"
+    },
+    {
+     "kanji": "島氏永",
+     "hiragana": "しまうじなが",
+     "code": "NH",
+     "number": "48",
+     "english": "Shima-ujinaga"
+    },
+    {
+     "kanji": "妙興寺",
+     "hiragana": "みょうこうじ",
+     "code": "NH",
+     "number": "49",
+     "english": "Myokoji"
+    },
+    {
+     "kanji": "名鉄一宮",
+     "hiragana": "めいてついちのみや",
+     "code": "NH",
+     "number": "50",
+     "english": "Meitetsu Ichinomiya"
+    },
+    {
+     "kanji": "今伊勢",
+     "hiragana": "いまいせ",
+     "code": "NH",
+     "number": "51",
+     "english": "Imaise"
+    },
+    {
+     "kanji": "石刀",
+     "hiragana": "いわと",
+     "code": "NH",
+     "number": "52",
+     "english": "Iwato"
+    },
+    {
+     "kanji": "新木曽川",
+     "hiragana": "しんきそがわ",
+     "code": "NH",
+     "number": "53",
+     "english": "Shin Kisogawa"
+    },
+    {
+     "kanji": "黒田",
+     "hiragana": "くろだ",
+     "code": "NH",
+     "number": "54",
+     "english": "Kuroda"
+    },
+    {
+     "kanji": "木曽川堤",
+     "hiragana": "きそがわづつみ",
+     "code": "NH",
+     "number": "55",
+     "english": "Kisogawa-zutsumi"
+    },
+    {
+     "kanji": "笠松",
+     "hiragana": "かさまつ",
+     "code": "NH",
+     "number": "56",
+     "english": "Kasamatsu"
+    },
+    {
+     "kanji": "岐南",
+     "hiragana": "ぎなん",
+     "code": "NH",
+     "number": "57",
+     "english": "Ginan"
+    },
+    {
+     "kanji": "茶所",
+     "hiragana": "ちゃじょ",
+     "code": "NH",
+     "number": "58",
+     "english": "Chajo"
+    },
+    {
+     "kanji": "加納",
+     "hiragana": "かのう",
+     "code": "NH",
+     "number": "59",
+     "english": "Kano"
+    },
+    {
+     "kanji": "名鉄岐阜",
+     "hiragana": "めいてつぎふ",
+     "code": "NH",
+     "number": "60",
+     "english": "Meitetsu Gifu"
+    }
+   ]
+  },
+  {
+   "id": "line07",
+   "name": "常滑線（神宮前～太田川）",
+   "stations": [
+    {
+     "kanji": "神宮前",
+     "hiragana": "じんぐうまえ",
+     "code": "NH",
+     "number": "33",
+     "english": "Jingu-mae"
+    },
+    {
+     "kanji": "豊田本町",
+     "hiragana": "とよだほんまち",
+     "code": "TA",
+     "number": "01",
+     "english": "Toyodahommachi"
+    },
+    {
+     "kanji": "道徳",
+     "hiragana": "どうとく",
+     "code": "TA",
+     "number": "02",
+     "english": "Dotoku"
+    },
+    {
+     "kanji": "大江",
+     "hiragana": "おおえ",
+     "code": "TA",
+     "number": "03",
+     "english": "Oe"
+    },
+    {
+     "kanji": "大同町",
+     "hiragana": "だいどうちょう",
+     "code": "TA",
+     "number": "04",
+     "english": "Daidocho"
+    },
+    {
+     "kanji": "柴田",
+     "hiragana": "しばた",
+     "code": "TA",
+     "number": "05",
+     "english": "Shibata"
+    },
+    {
+     "kanji": "名和",
+     "hiragana": "なわ",
+     "code": "TA",
+     "number": "06",
+     "english": "Nawa"
+    },
+    {
+     "kanji": "聚楽園",
+     "hiragana": "しゅうらくえん",
+     "code": "TA",
+     "number": "07",
+     "english": "Shurakuen"
+    },
+    {
+     "kanji": "新日鉄前",
+     "hiragana": "しんにってつまえ",
+     "code": "TA",
+     "number": "08",
+     "english": "Shin Nittetsu-mae"
+    },
+    {
+     "kanji": "太田川",
+     "hiragana": "おおたがわ",
+     "code": "TA",
+     "number": "09",
+     "english": "Otagawa"
+    }
+   ]
+  },
+  {
+   "id": "line09",
+   "name": "河和線・知多新線",
+   "stations": [
+    {
+     "kanji": "太田川",
+     "hiragana": "おおたがわ",
+     "code": "TA",
+     "number": "09",
+     "english": "Otagawa"
+    },
+    {
+     "kanji": "高横須賀",
+     "hiragana": "たかよこすか",
+     "code": "KC",
+     "number": "01",
+     "english": "Takayokosuka"
+    },
+    {
+     "kanji": "加木屋中ノ池",
+     "hiragana": "かぎやなかのいけ",
+     "code": "KC",
+     "number": "02",
+     "english": "Kagiya-nakanoike"
+    },
+    {
+     "kanji": "南加木屋",
+     "hiragana": "みなみかぎや",
+     "code": "KC",
+     "number": "03",
+     "english": "Minami Kagiya"
+    },
+    {
+     "kanji": "八幡新田",
+     "hiragana": "やわたしんでん",
+     "code": "KC",
+     "number": "04",
+     "english": "Yawata-shinden"
+    },
+    {
+     "kanji": "巽ケ丘",
+     "hiragana": "たつみがおか",
+     "code": "KC",
+     "number": "05",
+     "english": "Tatsumigaoka"
+    },
+    {
+     "kanji": "白沢",
+     "hiragana": "しらさわ",
+     "code": "KC",
+     "number": "06",
+     "english": "Shirasawa"
+    },
+    {
+     "kanji": "坂部",
+     "hiragana": "さかべ",
+     "code": "KC",
+     "number": "07",
+     "english": "Sakabe"
+    },
+    {
+     "kanji": "阿久比",
+     "hiragana": "あぐい",
+     "code": "KC",
+     "number": "08",
+     "english": "Agui"
+    },
+    {
+     "kanji": "植大",
+     "hiragana": "うえだい",
+     "code": "KC",
+     "number": "09",
+     "english": "Uedai"
+    },
+    {
+     "kanji": "半田口",
+     "hiragana": "はんだぐち",
+     "code": "KC",
+     "number": "10",
+     "english": "Handaguchi"
+    },
+    {
+     "kanji": "住吉町",
+     "hiragana": "すみよしちょう",
+     "code": "KC",
+     "number": "11",
+     "english": "Sumiyoshicho"
+    },
+    {
+     "kanji": "知多半田",
+     "hiragana": "ちたはんだ",
+     "code": "KC",
+     "number": "12",
+     "english": "Chita Handa"
+    },
+    {
+     "kanji": "成岩",
+     "hiragana": "ならわ",
+     "code": "KC",
+     "number": "13",
+     "english": "Narawa"
+    },
+    {
+     "kanji": "青山",
+     "hiragana": "あおやま",
+     "code": "KC",
+     "number": "14",
+     "english": "Aoyama"
+    },
+    {
+     "kanji": "上ゲ",
+     "hiragana": "あげ",
+     "code": "KC",
+     "number": "15",
+     "english": "Age"
+    },
+    {
+     "kanji": "知多武豊",
+     "hiragana": "ちたたけとよ",
+     "code": "KC",
+     "number": "16",
+     "english": "Chita Taketoyo"
+    },
+    {
+     "kanji": "富貴",
+     "hiragana": "ふき",
+     "code": "KC",
+     "number": "17",
+     "english": "Fuki"
+    },
+    {
+     "kanji": "河和口",
+     "hiragana": "こうわぐち",
+     "code": "KC",
+     "number": "18",
+     "english": "Kowaguchi"
+    },
+    {
+     "kanji": "河和",
+     "hiragana": "こうわ",
+     "code": "KC",
+     "number": "19",
+     "english": "Kowa"
+    },
+    {
+     "kanji": "上野間",
+     "hiragana": "かみのま",
+     "code": "KC",
+     "number": "20",
+     "english": "Kami Noma"
+    },
+    {
+     "kanji": "美浜緑苑",
+     "hiragana": "みはまりょくえん",
+     "code": "KC",
+     "number": "21",
+     "english": "Mihama-ryokuen"
+    },
+    {
+     "kanji": "知多奥田",
+     "hiragana": "ちたおくだ",
+     "code": "KC",
+     "number": "22",
+     "english": "Chita Okuda"
+    },
+    {
+     "kanji": "野間",
+     "hiragana": "のま",
+     "code": "KC",
+     "number": "23",
+     "english": "Noma"
+    },
+    {
+     "kanji": "内海",
+     "hiragana": "うつみ",
+     "code": "KC",
+     "number": "24",
+     "english": "Utsumi"
+    }
+   ]
+  },
+  {
+   "id": "line12",
+   "name": "犬山線",
+   "stations": [
+    {
+     "kanji": "名鉄名古屋",
+     "hiragana": "めいてつなごや",
+     "code": "NH",
+     "number": "36",
+     "english": "Meitetsu Nagoya"
+    },
+    {
+     "kanji": "栄生",
+     "hiragana": "さこう",
+     "code": "NH",
+     "number": "37",
+     "english": "Sako"
+    },
+    {
+     "kanji": "東枇杷島",
+     "hiragana": "ひがしびわじま",
+     "code": "NH",
+     "number": "38",
+     "english": "Higashi Biwajima"
+    },
+    {
+     "kanji": "下小田井",
+     "hiragana": "しもおたい",
+     "code": "IY",
+     "number": "01",
+     "english": "Shimo Otai"
+    },
+    {
+     "kanji": "中小田井",
+     "hiragana": "なかおたい",
+     "code": "IY",
+     "number": "02",
+     "english": "Naka Otai"
+    },
+    {
+     "kanji": "上小田井",
+     "hiragana": "かみおたい",
+     "code": "IY",
+     "number": "03",
+     "english": "Kami Otai"
+    },
+    {
+     "kanji": "西春",
+     "hiragana": "にしはる",
+     "code": "IY",
+     "number": "04",
+     "english": "Nishiharu"
+    },
+    {
+     "kanji": "徳重・名古屋芸大",
+     "hiragana": "とくしげ・なごやげいだい",
+     "code": "IY",
+     "number": "05",
+     "english": "Tokushige・Nagoyageidai"
+    },
+    {
+     "kanji": "大山寺",
+     "hiragana": "たいさんじ",
+     "code": "IY",
+     "number": "06",
+     "english": "Taisanji"
+    },
+    {
+     "kanji": "岩倉",
+     "hiragana": "いわくら",
+     "code": "IY",
+     "number": "07",
+     "english": "Iwakura"
+    },
+    {
+     "kanji": "石仏",
+     "hiragana": "いしぼとけ",
+     "code": "IY",
+     "number": "08",
+     "english": "Ishibotoke"
+    },
+    {
+     "kanji": "布袋",
+     "hiragana": "ほてい",
+     "code": "IY",
+     "number": "09",
+     "english": "Hotei"
+    },
+    {
+     "kanji": "江南",
+     "hiragana": "こうなん",
+     "code": "IY",
+     "number": "10",
+     "english": "Konan"
+    },
+    {
+     "kanji": "柏森",
+     "hiragana": "かしわもり",
+     "code": "IY",
+     "number": "11",
+     "english": "Kashiwamori"
+    },
+    {
+     "kanji": "扶桑",
+     "hiragana": "ふそう",
+     "code": "IY",
+     "number": "12",
+     "english": "Fuso"
+    },
+    {
+     "kanji": "木津用水",
+     "hiragana": "こつようすい",
+     "code": "IY",
+     "number": "13",
+     "english": "Kotsuyosui"
+    },
+    {
+     "kanji": "犬山口",
+     "hiragana": "いぬやまぐち",
+     "code": "IY",
+     "number": "14",
+     "english": "Inuyamaguchi"
+    },
+    {
+     "kanji": "犬山",
+     "hiragana": "いぬやま",
+     "code": "IY",
+     "number": "15",
+     "english": "Inuyama"
+    },
+    {
+     "kanji": "犬山遊園",
+     "hiragana": "いぬやまゆうえん",
+     "code": "IY",
+     "number": "16",
+     "english": "Inuyamayuen"
+    },
+    {
+     "kanji": "新鵜沼",
+     "hiragana": "しんうぬま",
+     "code": "IY",
+     "number": "17",
+     "english": "Shin Unuma"
+    }
+   ]
+  },
+  {
+   "id": "line10",
+   "name": "津島線・尾西線（須ケ口～佐屋）",
+   "stations": [
+    {
+     "kanji": "須ケ口",
+     "hiragana": "すかぐち",
+     "code": "NH",
+     "number": "42",
+     "english": "Sukaguchi"
+    },
+    {
+     "kanji": "甚目寺",
+     "hiragana": "じもくじ",
+     "code": "TB",
+     "number": "01",
+     "english": "Jimokuji"
+    },
+    {
+     "kanji": "七宝",
+     "hiragana": "しっぽう",
+     "code": "TB",
+     "number": "02",
+     "english": "Shippo"
+    },
+    {
+     "kanji": "木田",
+     "hiragana": "きだ",
+     "code": "TB",
+     "number": "03",
+     "english": "Kida"
+    },
+    {
+     "kanji": "青塚",
+     "hiragana": "あおつか",
+     "code": "TB",
+     "number": "04",
+     "english": "Aotsuka"
+    },
+    {
+     "kanji": "勝幡",
+     "hiragana": "しょばた",
+     "code": "TB",
+     "number": "05",
+     "english": "Shobata"
+    },
+    {
+     "kanji": "藤浪",
+     "hiragana": "ふじなみ",
+     "code": "TB",
+     "number": "06",
+     "english": "Fujinami"
+    },
+    {
+     "kanji": "津島",
+     "hiragana": "つしま",
+     "code": "TB",
+     "number": "07",
+     "english": "Tsushima"
+    },
+    {
+     "kanji": "日比野",
+     "hiragana": "ひびの",
+     "code": "TB",
+     "number": "08",
+     "english": "Hibino"
+    },
+    {
+     "kanji": "佐屋",
+     "hiragana": "さや",
+     "code": "TB",
+     "number": "09",
+     "english": "Saya"
+    }
+   ]
+  }
+ ]
+}

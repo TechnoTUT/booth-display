@@ -43,3 +43,25 @@ pipeline:
     encoder: auto # "auto" (VA-API if the render node exists, else libx264), "vaapi", "vaapi-ffmpeg" or "software"
     vaapi_device: /dev/dri/renderD128
     send_rate_mbps: 0 # pacing of each display's packets in Mbps; 0 = default (80), -1 = off
+train:
+    # The train display source: a destination sign that cycles through kanji, hiragana and English,
+    # and shows the BPM of the tempo master deck of plmux. Every field is optional; the Web GUI edits the text.
+    car: "5"
+    kind: {kanji: 快速特急, hiragana: かいそくとっきゅう, english: Rapid Limited Express}
+    destination: {kanji: 新鵜沼, hiragana: しんうぬま, english: Shin Unuma}
+    destination_suffix: {kanji: 行, hiragana: ゆき, english: ""}
+    destination_prefix: {kanji: "", hiragana: "", english: For} # small text above the destination number badge
+    destination_code: IY # the destination number badge (Shin Unuma is IY 17); hidden when both are empty
+    destination_number: "17"
+    next_label: {kanji: 次は, hiragana: つぎは, english: Next}
+    station: {kanji: 東岡崎, hiragana: ひがしおかざき, english: Higashi Okazaki}
+    station_code: NH
+    station_number: "13"
+    kind_color: "#F3F3F6" # service type badge: white for a rapid limited express, "#D0202A" red for a limited express, "#1C64C8" blue for an express, "#1F9A4D" green for a semi express
+    station_color: "#C8202A" # top of the next station's number badge, e.g. "#2E9E4F" for a green line
+    destination_color: "#07914B" # top of the destination's number badge (green: Inuyama Line)
+    toilet_car: "3" # the car with the toilet; empty hides its pictogram
+    ticker: Higashi Okazaki (NH13), Chiryu
+    cycle_sec: 4 # seconds each script stays on screen
+    font_path: "" # a Japanese font file; empty = Noto Sans CJK Bold installed by fonts-noto-cjk
+    plmux_url: "" # e.g. http://plmux:8080; empty shows --- instead of the BPM

@@ -66,6 +66,34 @@ func (h *APIHandler) HandlePostConfig(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
+// HandleTrain reads and updates the text of the train display. Applying it
+// rebuilds the display in the core when it is on screen.
+func (h *APIHandler) HandleTrain(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPost:
+		var req config.TrainConfig
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "Invalid JSON: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := h.cfg.UpdateTrain(req); err != nil {
+			http.Error(w, "Failed to save the train display: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if err := h.core.Configure(h.cfg); err != nil {
+			http.Error(w, "Saved, but failed to apply the train display: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	snap := h.cfg.GetSnapshot()
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(snap.Train)
+}
+
 type PlaybackRequest struct {
 	Action    string `json:"action"`     // "play", "stop"
 	Mode      string `json:"mode"`       // "testpattern", "video", "ndi"

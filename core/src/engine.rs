@@ -1,11 +1,12 @@
 //! The pipeline as the controller drives it: configuration, start/stop, scene
 //! switching and status. One `Engine` lives for the whole process.
 
-use crate::config::{CanvasConfig, DisplayConfig, PipelineConfig};
+use crate::config::{CanvasConfig, DisplayConfig, PipelineConfig, TrainConfig};
 use crate::encoder::Encoder;
 use crate::mixer::{Mixer, SceneStatus, Transition};
 use crate::preview::Preview;
 use crate::sender::{DisplayMetrics, DisplaySender};
+use crate::train::BpmHandle;
 use serde::Serialize;
 use std::sync::Arc;
 
@@ -34,6 +35,9 @@ pub struct Engine {
     canvas: CanvasConfig,
     displays: Vec<DisplayConfig>,
     pipeline: PipelineConfig,
+    train: TrainConfig,
+    /// The BPM of the train display, kept across restarts of the mixer.
+    bpm: BpmHandle,
     senders: Vec<Arc<DisplaySender>>,
 
     // Dropped in this order on stop: the encoder and the preview end once the
@@ -63,6 +67,7 @@ impl Engine {
         canvas: CanvasConfig,
         displays: Vec<DisplayConfig>,
         pipeline: PipelineConfig,
+        train: TrainConfig,
     ) -> anyhow::Result<()> {
         let mut senders = Vec::with_capacity(displays.len());
         for d in &displays {
@@ -74,6 +79,7 @@ impl Engine {
         self.canvas = canvas;
         self.displays = displays;
         self.pipeline = pipeline;
+        self.train = train;
         self.senders = senders;
 
         if !self.running {
@@ -85,6 +91,7 @@ impl Engine {
         }
         let mixer = self.mixer.as_ref().expect("running pipeline has a mixer");
         mixer.set_displays(&self.displays);
+        mixer.set_train(self.train.clone(), self.bpm.clone());
         self.encoder.start(self.canvas.resolve(), &self.displays, &self.senders, &self.pipeline, &|| mixer.subscribe())
     }
 
@@ -121,6 +128,7 @@ impl Engine {
 
         let canvas = self.canvas.resolve();
         let mixer = Mixer::start(canvas, &self.displays)?;
+        mixer.set_train(self.train.clone(), self.bpm.clone());
         // The source must start, otherwise play would report success with no picture.
         mixer.switch_source(&mode, &target, Transition::Cut, 0)?;
         self.encoder
@@ -150,6 +158,11 @@ impl Engine {
         }
         self.active_mode = source_type.to_string();
         Ok(())
+    }
+
+    /// The shared BPM of the train display. Setting it needs no engine lock.
+    pub fn bpm_handle(&self) -> BpmHandle {
+        self.bpm.clone()
     }
 
     pub fn stop(&mut self) {

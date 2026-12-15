@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import {
   Tv,
+  TrainFront,
   Zap,
   Sparkles,
   RefreshCw,
@@ -66,6 +67,9 @@ function isCurrentLive(sourceType: string, target: string = '') {
   if (sourceType === 'logo') {
     return props.scene.active_source === 'logo'
   }
+  if (sourceType === 'train') {
+    return props.scene.active_source === 'train'
+  }
   if (sourceType === 'video') {
     if (target) {
       return props.scene.active_source === 'video' && props.scene.active_target === target
@@ -87,6 +91,8 @@ const activeSourceLabel = computed(() => {
     return `Video: ${props.scene.active_target || props.videoFilePath || 'Local File'}`
   } else if (src === 'logo') {
     return 'TechnoTUT Logo'
+  } else if (src === 'train') {
+    return 'Meitetsu Display (BPM from plmux)'
   } else if (src === 'rainbow') {
     return 'Rainbow Motion (FFmpeg testsrc)'
   } else if (src === 'testpattern') {
@@ -364,6 +370,40 @@ const activeSourceLabel = computed(() => {
 
           <div class="flex items-center justify-between text-xs text-slate-500">
             <span>Speed Motion</span>
+            <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline">TAKE &rarr;</span>
+          </div>
+        </div>
+
+        <!-- 4. Train Display Tile -->
+        <div
+          @click="handleTake('train', '')"
+          :class="[
+            'relative p-4 rounded-xl border-2 transition cursor-pointer select-none flex flex-col justify-between h-32 group',
+            isCurrentLive('train')
+              ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-md shadow-red-500/10'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50'
+          ]"
+        >
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+                <TrainFront class="w-5 h-5" />
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">Meitetsu Display</h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Destination Sign with BPM from plmux</p>
+              </div>
+            </div>
+            <span
+              v-if="isCurrentLive('train')"
+              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white uppercase tracking-wider"
+            >
+              LIVE
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span>Tempo Master BPM</span>
             <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline">TAKE &rarr;</span>
           </div>
         </div>
