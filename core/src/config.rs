@@ -320,6 +320,67 @@ impl Default for ShinkansenConfig {
     }
 }
 
+/// One station of a route of the 313 series display.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct RouteStation {
+    pub ja: String,
+    pub en: String,
+    /// The station number, "CA42": shown as "CA-42" after the English name.
+    pub code: String,
+}
+
+/// What the 313 series display (`jr313` source) shows: the one-line LED above
+/// the doors of a JR Central 313 series train, announcing a trip along a route.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Jr313Config {
+    /// The type of the train: "普通列車" / "local train".
+    pub kind: Bilingual,
+    /// "stopping at all stations" or "with limited stops", after the destination.
+    pub stopping_en: String,
+    /// The stops in the order of the trip; the first is where the train starts and
+    /// the last is the destination.
+    #[serde(deserialize_with = "null_as_default")]
+    pub route: Vec<RouteStation>,
+    /// The index in `route` of the station the train is at when the display starts.
+    pub position: usize,
+    /// Go on to the next station after each round, and start again at the end.
+    pub advance: bool,
+    /// Show the station numbers after the English names.
+    pub show_numbers: bool,
+    /// Seconds the station name stays, the next station stays, the BPM stays.
+    pub stopped_sec: f64,
+    pub next_sec: f64,
+    pub bpm_sec: f64,
+    /// Scroll speed in dot columns per second.
+    pub scroll_cols_per_sec: f64,
+    /// The color of the LEDs, `#rrggbb`.
+    pub color: String,
+    /// A Japanese font file; empty uses Noto Sans CJK Regular.
+    pub font_path: String,
+}
+
+impl Default for Jr313Config {
+    fn default() -> Self {
+        let st = |ja: &str, en: &str, code: &str| RouteStation { ja: ja.into(), en: en.into(), code: code.into() };
+        Self {
+            kind: Bilingual::new("普通列車", "local train"),
+            stopping_en: "stopping at all stations".into(),
+            route: vec![st("浜松", "Hamamatsu", "CA34"), st("高塚", "Takatsuka", "CA35"), st("舞阪", "Maisaka", "CA36"), st("弁天島", "Bentenjima", "CA37"), st("新居町", "Araimachi", "CA38"), st("鷲津", "Washizu", "CA39"), st("新所原", "Shinjohara", "CA40"), st("二川", "Futagawa", "CA41"), st("豊橋", "Toyohashi", "CA42")],
+            position: 0,
+            advance: true,
+            show_numbers: true,
+            stopped_sec: 4.0,
+            next_sec: 6.0,
+            bpm_sec: 5.0,
+            scroll_cols_per_sec: 60.0,
+            color: "#FF6A1F".into(),
+            font_path: String::new(),
+        }
+    }
+}
+
 /// Default pacing: a little under a 100BASE-TX display link.
 pub const DEFAULT_SEND_RATE_MBPS: i64 = 80;
 
@@ -384,6 +445,15 @@ mod tests {
         assert!(cfg.nozomi.stops.is_empty());
         assert_eq!(cfg.kodama.stops.len(), 1);
         assert_eq!(cfg.hikari, ShinkansenConfig::default().hikari, "what is missing keeps its default");
+    }
+
+    #[test]
+    fn a_null_route_is_empty_and_a_sparse_one_keeps_the_defaults() {
+        let cfg: Jr313Config = serde_json::from_str(r#"{"route":null,"advance":false}"#).unwrap();
+        assert!(cfg.route.is_empty() && !cfg.advance);
+        let cfg: Jr313Config = serde_json::from_str(r#"{"stopped_sec":2}"#).unwrap();
+        assert_eq!(cfg.route.len(), Jr313Config::default().route.len());
+        assert_eq!(cfg.stopped_sec, 2.0);
     }
 
     #[test]

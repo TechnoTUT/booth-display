@@ -3,10 +3,11 @@
 //! crossfade, dip to black) without restarting the encoder, and fans every
 //! frame out to its subscribers by reference (no per-subscriber copy).
 
-use crate::config::{Canvas, DisplayConfig, ShinkansenConfig, TrainConfig};
+use crate::config::{Canvas, DisplayConfig, Jr313Config, ShinkansenConfig, TrainConfig};
 use crate::ffsource::FfSource;
 use crate::frame::{Frame, FramePool};
 use crate::logo::Logo;
+use crate::jr313::Jr313;
 use crate::shinkansen::Shinkansen;
 use crate::train::{BpmHandle, Train};
 use std::collections::HashMap;
@@ -51,6 +52,7 @@ struct State {
     signs: HashMap<String, Sign>,
     train_cfg: TrainConfig,
     shinkansen_cfg: ShinkansenConfig,
+    jr313_cfg: Jr313Config,
     bpm: BpmHandle,
     ndi: Option<NdiInput>,
     ff: Option<FfSource>,
@@ -73,6 +75,7 @@ struct State {
 enum Sign {
     Train(Train),
     Shinkansen(Shinkansen),
+    Jr313(Jr313),
 }
 
 impl Sign {
@@ -80,6 +83,7 @@ impl Sign {
         match self {
             Sign::Train(t) => t.render(dst),
             Sign::Shinkansen(s) => s.render(dst),
+            Sign::Jr313(s) => s.render(dst),
         }
     }
 }
@@ -117,7 +121,7 @@ impl State {
                 self.logo.render(dst);
                 true
             }
-            "train" | "shinkansen" => match self.signs.get_mut(&sign_key(source, target)) {
+            "train" | "shinkansen" | "jr313" => match self.signs.get_mut(&sign_key(source, target)) {
                 Some(sign) => {
                     sign.render(dst);
                     true
@@ -204,6 +208,7 @@ impl Mixer {
                 signs: HashMap::new(),
                 train_cfg: TrainConfig::default(),
                 shinkansen_cfg: ShinkansenConfig::default(),
+                jr313_cfg: Jr313Config::default(),
                 bpm: BpmHandle::default(),
                 ndi: None,
                 ff: None,
@@ -246,15 +251,16 @@ impl Mixer {
     /// to a second, which would stall every frame. None when there is one
     /// already, unless `force`.
     fn build_sign(&self, source: &str, target: &str, force: bool) -> anyhow::Result<Option<Sign>> {
-        let (canvas, train_cfg, shinkansen_cfg, bpm) = {
+        let (canvas, train_cfg, shinkansen_cfg, jr313_cfg, bpm) = {
             let st = self.inner.state.lock().unwrap();
             if st.signs.contains_key(&sign_key(source, target)) && !force {
                 return Ok(None);
             }
-            (st.canvas, st.train_cfg.clone(), st.shinkansen_cfg.clone(), st.bpm.clone())
+            (st.canvas, st.train_cfg.clone(), st.shinkansen_cfg.clone(), st.jr313_cfg.clone(), st.bpm.clone())
         };
         Ok(Some(match source {
             "shinkansen" => Sign::Shinkansen(Shinkansen::new(canvas, &shinkansen_cfg, shinkansen_pattern(target), bpm)?),
+            "jr313" => Sign::Jr313(Jr313::new(canvas, &jr313_cfg, bpm)?),
             _ => Sign::Train(Train::new(canvas, &train_cfg, bpm)?),
         }))
     }
@@ -262,17 +268,18 @@ impl Mixer {
     /// Sets what the train and Shinkansen displays show and where their BPM
     /// comes from. Ones on screen are rebuilt, and kept as they are when that
     /// fails; the others are dropped and built again when next switched to.
-    pub fn set_signs(&self, train: TrainConfig, shinkansen: ShinkansenConfig, bpm: BpmHandle) {
+    pub fn set_signs(&self, train: TrainConfig, shinkansen: ShinkansenConfig, jr313: Jr313Config, bpm: BpmHandle) {
         let shown: Vec<(String, String)> = {
             let mut st = self.inner.state.lock().unwrap();
             st.train_cfg = train;
             st.shinkansen_cfg = shinkansen;
+            st.jr313_cfg = jr313;
             st.bpm = bpm;
             let mut shown = vec![(st.active_source.clone(), st.active_target.clone())];
             if !st.next_source.is_empty() {
                 shown.push((st.next_source.clone(), st.next_target.clone()));
             }
-            shown.retain(|(source, _)| source == "train" || source == "shinkansen");
+            shown.retain(|(source, _)| matches!(source.as_str(), "train" | "shinkansen" | "jr313"));
             let keep: Vec<String> = shown.iter().map(|(s, t)| sign_key(s, t)).collect();
             st.signs.retain(|key, _| keep.contains(key));
             shown
@@ -291,7 +298,7 @@ impl Mixer {
 
     /// Starts a transition to a new source.
     pub fn switch_source(&self, source_type: &str, target: &str, trans: Transition, duration_ms: u64) -> anyhow::Result<()> {
-        let sign = if matches!(source_type, "train" | "shinkansen") { self.build_sign(source_type, target, false)? } else { None };
+        let sign = if matches!(source_type, "train" | "shinkansen" | "jr313") { self.build_sign(source_type, target, false)? } else { None };
         let mut st = self.inner.state.lock().unwrap();
         let duration_ms = if duration_ms == 0 { 500 } else { duration_ms };
 
@@ -333,17 +340,17 @@ impl Mixer {
                 st.stop_external();
                 ("logo", "technotut")
             }
-            "train" | "shinkansen" => {
+            "train" | "shinkansen" | "jr313" => {
                 let key = sign_key(source_type, target);
                 if let Some(sign) = sign {
                     st.signs.insert(key.clone(), sign);
                 }
                 anyhow::ensure!(st.signs.contains_key(&key), "the {source_type} display was dropped while switching to it");
                 st.stop_external();
-                if source_type == "train" {
-                    ("train", "plmux")
-                } else {
-                    ("shinkansen", shinkansen_pattern(target))
+                match source_type {
+                    "train" => ("train", "plmux"),
+                    "jr313" => ("jr313", "plmux"),
+                    _ => ("shinkansen", shinkansen_pattern(target)),
                 }
             }
             _ => {
@@ -478,7 +485,7 @@ mod tests {
         let m = Mixer::start(canvas(), &[]).unwrap();
         let cfg = |font: &str| TrainConfig { font_path: font.into(), ..Default::default() };
 
-        m.set_signs(cfg("/nonexistent/font.ttf"), ShinkansenConfig::default(), BpmHandle::default());
+        m.set_signs(cfg("/nonexistent/font.ttf"), ShinkansenConfig::default(), Jr313Config::default(), BpmHandle::default());
         let err = m.switch_source("train", "", Transition::Cut, 0).unwrap_err();
         assert!(err.to_string().contains("/nonexistent/font.ttf"), "{err}");
         assert_eq!(m.status().active_source, "testpattern", "a failed switch changes nothing");
@@ -491,7 +498,7 @@ mod tests {
             return;
         };
         let bpm = BpmHandle::default();
-        m.set_signs(cfg(&font), ShinkansenConfig::default(), bpm.clone());
+        m.set_signs(cfg(&font), ShinkansenConfig::default(), Jr313Config::default(), bpm.clone());
         m.switch_source("train", "", Transition::Cut, 0).unwrap();
         assert_eq!(m.status().active_source, "train");
         bpm.store(crate::train::encode_bpm(128.0), Ordering::Relaxed);
