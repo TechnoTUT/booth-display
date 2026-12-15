@@ -358,3 +358,65 @@ func TestShinkansenDisplay(t *testing.T) {
 		t.Fatal("no preview frame from the Shinkansen display")
 	}
 }
+
+// TestJR313Display drives the 313 series display through the real media core:
+// a missing font is reported, and with one it plays and takes the BPM.
+func TestJR313Display(t *testing.T) {
+	bin := coreBinary(t)
+	font := os.Getenv("JR313_TEST_FONT")
+	if font == "" {
+		for _, p := range []string{"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc"} {
+			if _, err := os.Stat(p); err == nil {
+				font = p
+			}
+		}
+	}
+	newCfg := func(fontPath string) *config.Config {
+		j := config.DefaultJR313()
+		j.FontPath = fontPath
+		return &config.Config{
+			Canvas:   config.CanvasConfig{Width: 1920, Height: 540, FPS: 30},
+			Displays: []config.DisplayConfig{{ID: "d", Name: "d", IP: "127.0.0.1", Port: 18562, Width: 1920, Height: 540}},
+			Pipeline: config.PipelineConfig{Encoder: "software"},
+			JR313:    j,
+		}
+	}
+
+	c := core.New(bin)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	if err := c.Configure(newCfg("/nonexistent/font.ttf")); err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	if err := c.Play("jr313", ""); err == nil {
+		t.Fatal("playing the 313 series display without its font should fail")
+	}
+	if font == "" {
+		t.Skip("no Japanese font (set JR313_TEST_FONT)")
+	}
+	if err := c.Configure(newCfg(font)); err != nil {
+		t.Fatalf("configure: %v", err)
+	}
+	if err := c.Play("jr313", ""); err != nil {
+		t.Fatalf("play: %v", err)
+	}
+	defer c.Stop()
+	if err := c.SetBPM(128); err != nil {
+		t.Fatalf("SetBPM: %v", err)
+	}
+	if got := c.Status().Scene.ActiveSource; got != "jr313" {
+		t.Fatalf("active source = %q, want jr313", got)
+	}
+	frames := c.Preview().Subscribe()
+	select {
+	case f := <-frames:
+		if len(f) == 0 {
+			t.Fatal("empty preview frame")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no preview frame from the 313 series display")
+	}
+}

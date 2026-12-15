@@ -102,6 +102,8 @@ type Config struct {
 	Train    TrainConfig     `yaml:"train" json:"train"`
 	// Shinkansen is the N700S display.
 	Shinkansen ShinkansenConfig `yaml:"shinkansen" json:"shinkansen"`
+	// JR313 is the 313 series LED display.
+	JR313 JR313Config `yaml:"jr313" json:"jr313"`
 
 	filePath string       `yaml:"-" json:"-"`
 	mu       sync.RWMutex `yaml:"-" json:"-"`
@@ -121,6 +123,7 @@ func LoadConfig(path string) (*Config, error) {
 		filePath:   path,
 		Train:      TrainConfig{DestinationCode: "IY", DestinationNumber: "17", DestinationColor: "#07914B"},
 		Shinkansen: DefaultShinkansen(),
+		JR313:      DefaultJR313(),
 	}
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse yaml config: %w", err)
@@ -250,6 +253,7 @@ func (c *Config) GetSnapshot() Config {
 		Pipeline:   c.Pipeline,
 		Train:      c.Train,
 		Shinkansen: c.Shinkansen.clone(),
+		JR313:      c.JR313.clone(),
 		filePath:   c.filePath,
 	}
 }
