@@ -122,12 +122,27 @@ func checkSequence(t *testing.T, f lineFile, route, symbol string, first, last i
 func TestMeitetsuLines(t *testing.T) {
 	f := loadLines(t, "meitetsu-lines.json")
 	checkRoutes(t, f)
-	if len(f.Routes) != 16 {
-		t.Errorf("%d routes, want the 16 line pages of Meitetsu", len(f.Routes))
+	// The routes of the 1200 series in regular service.
+	if len(f.Routes) != 5 {
+		t.Errorf("%d routes, want the 5 routes of the 1200 series", len(f.Routes))
 	}
 	checkSequence(t, f, "line01", "NH", 1, 60) // Nagoya Main Line: Toyohashi to Meitetsu Gifu
+	checkSequence(t, f, "line07", "TA", 1, 9)  // Tokoname Line: Jingu-mae to Ota-gawa
+	checkSequence(t, f, "line09", "KC", 1, 24) // Kowa Line and Chita-shin Line, to Utsumi
 	checkSequence(t, f, "line12", "IY", 1, 17) // Inuyama Line: Shin-Unuma is IY 17
-	checkSequence(t, f, "line16", "ST", 1, 20) // Seto Line
+	checkSequence(t, f, "line10", "TB", 1, 9)  // Sukaguchi to Saya
+	hyphen := regexp.MustCompile(`-[A-Z]`)
+	for _, r := range f.Routes {
+		for _, s := range r.Stations {
+			if s.Code == "" {
+				t.Errorf("%s: %s has no station number", r.ID, s.Kanji)
+			}
+			// Meitetsu's English site writes what follows a hyphen in lower case.
+			if hyphen.MatchString(s.English) {
+				t.Errorf("%s: %q has a capital after a hyphen", r.ID, s.English)
+			}
+		}
+	}
 }
 
 func TestTokaidoShinkansenLines(t *testing.T) {
