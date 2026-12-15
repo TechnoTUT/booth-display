@@ -49,15 +49,15 @@ train:
     destination: {kanji: 新鵜沼, hiragana: しんうぬま, english: Shin-Unuma}
     destination_suffix: {kanji: 行, hiragana: ゆき, english: ""}
     destination_prefix: {kanji: "", hiragana: "", english: For} # small text above the destination number badge
-    destination_code: "" # the destination number badge (e.g. NH / 01); hidden when both are empty
-    destination_number: ""
+    destination_code: IY # the destination number badge (Shin-Unuma is IY 17); hidden when both are empty
+    destination_number: "17"
     next_label: {kanji: 次は, hiragana: つぎは, english: Next}
     station: {kanji: 東岡崎, hiragana: ひがしおかざき, english: Higashi-Okazaki}
     station_code: NH
     station_number: "13"
-    kind_color: "#F3F3F6" # service type badge, e.g. "#C8202A" for a limited express
+    kind_color: "#F3F3F6" # service type badge: white for a rapid limited express, "#D0202A" red for a limited express, "#1C64C8" blue for an express, "#1F9A4D" green for a semi express
     station_color: "#C8202A" # top of the next station's number badge, e.g. "#2E9E4F" for a green line
-    destination_color: "#C8202A" # top of the destination's number badge
+    destination_color: "#07914B" # top of the destination's number badge (green: Inuyama Line)
     toilet_car: "3" # the car with the toilet; empty hides its pictogram
     ticker: Higashi-Okazaki (NH13), Chiryu
     cycle_sec: 4 # seconds each script stays on screen

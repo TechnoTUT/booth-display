@@ -26,11 +26,15 @@ func TestTrainDefaultsAndUpdate(t *testing.T) {
 	if cfg.Train.DestinationPrefix.English != "For" || cfg.Train.ToiletCar != "" || cfg.Train.StationColor != "#C8202A" {
 		t.Errorf("defaults = %+v", cfg.Train)
 	}
+	if cfg.Train.DestinationCode != "IY" || cfg.Train.DestinationNumber != "17" || cfg.Train.DestinationColor != "#07914B" {
+		t.Errorf("destination badge = %q %q %q, want IY 17 in green", cfg.Train.DestinationCode, cfg.Train.DestinationNumber, cfg.Train.DestinationColor)
+	}
 	if cfg.Train.CycleSec != 4 {
 		t.Errorf("cycle_sec = %v, want 4", cfg.Train.CycleSec)
 	}
 
 	upd := cfg.GetSnapshot().Train
+	upd.DestinationCode, upd.DestinationNumber = "", "" // hides the badge
 	upd.Station = Localized{"名古屋", "なごや", "Nagoya"}
 	upd.DestinationSuffix.English = ""
 	upd.PlmuxURL, upd.FontPath = "http://evil", "/evil.ttf" // not settable from the web UI
@@ -40,6 +44,9 @@ func TestTrainDefaultsAndUpdate(t *testing.T) {
 	got := cfg.GetSnapshot().Train
 	if got.Station.English != "Nagoya" || got.PlmuxURL != "http://plmux:8080" || got.FontPath != "/f.ttc" {
 		t.Errorf("update = %+v", got)
+	}
+	if got.DestinationCode != "" || got.DestinationNumber != "" {
+		t.Errorf("a cleared destination badge stays cleared: %q %q", got.DestinationCode, got.DestinationNumber)
 	}
 	reloaded, err := LoadConfig(path)
 	if err != nil || reloaded.Train.Station.Kanji != "名古屋" {
