@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { Save, CheckCircle2, AlertTriangle, TrainFront } from 'lucide-vue-next'
 import type { TrainConfig, Localized } from '../types'
+import { kindPresets, stationPresets, lineColors } from '../meitetsu'
 
 const train = ref<TrainConfig | null>(null)
 const message = ref('')
@@ -61,6 +62,36 @@ async function save() {
   }
 }
 
+// Presets fill the form; nothing is saved until Save & Apply.
+const kindChoice = ref('')
+const destinationChoice = ref('')
+const stationChoice = ref('')
+
+function applyKind() {
+  const p = kindPresets[Number(kindChoice.value)]
+  if (!train.value || !p) return
+  train.value.kind = { ...p.kind }
+  train.value.kind_color = p.color
+}
+
+function applyDestination() {
+  const p = stationPresets[Number(destinationChoice.value)]
+  if (!train.value || !p) return
+  train.value.destination = { ...p.name }
+  train.value.destination_code = p.code
+  train.value.destination_number = p.number
+  train.value.destination_color = lineColors[p.code] ?? train.value.destination_color
+}
+
+function applyStation() {
+  const p = stationPresets[Number(stationChoice.value)]
+  if (!train.value || !p) return
+  train.value.station = { ...p.name }
+  train.value.station_code = p.code
+  train.value.station_number = p.number
+  train.value.station_color = lineColors[p.code] ?? train.value.station_color
+}
+
 onMounted(load)
 </script>
 
@@ -72,7 +103,7 @@ onMounted(load)
           <TrainFront class="w-5 h-5" />
         </div>
         <div>
-          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Train Display</h2>
+          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Meitetsu Display</h2>
           <p class="text-sm text-slate-600 dark:text-slate-300">
             The sign shows the kanji, hiragana and English texts in turn. A script left empty shows the kanji.
           </p>
@@ -84,7 +115,7 @@ onMounted(load)
         class="bg-[#C7000A] hover:bg-[#b00009] disabled:opacity-50 text-white font-semibold py-2 px-5 rounded-xl shadow-md shadow-[#C7000A]/20 transition flex items-center gap-2 text-sm cursor-pointer"
       >
         <Save class="w-4 h-4" />
-        <span>Save & Apply Train Display</span>
+        <span>Save & Apply Meitetsu Display</span>
       </button>
     </div>
 
@@ -99,6 +130,30 @@ onMounted(load)
     </div>
 
     <div v-if="train" class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Service type preset</span>
+          <select v-model="kindChoice" @change="applyKind" :class="input">
+            <option value="" disabled>Choose…</option>
+            <option v-for="(p, i) in kindPresets" :key="p.label" :value="String(i)">{{ p.label }}</option>
+          </select>
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Destination preset</span>
+          <select v-model="destinationChoice" @change="applyDestination" :class="input">
+            <option value="" disabled>Choose…</option>
+            <option v-for="(p, i) in stationPresets" :key="p.label" :value="String(i)">{{ p.label }}</option>
+          </select>
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Next station preset</span>
+          <select v-model="stationChoice" @change="applyStation" :class="input">
+            <option value="" disabled>Choose…</option>
+            <option v-for="(p, i) in stationPresets" :key="p.label" :value="String(i)">{{ p.label }}</option>
+          </select>
+        </label>
+      </div>
+
       <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
