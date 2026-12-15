@@ -4,9 +4,10 @@
 //! or scrolls from the right (the announcement of the type and the destination in
 //! Japanese and then in English, and the arrival at a station).
 //!
-//! A train has such a display above every door, so each of the three displays
-//! shows one, the same on all three, and no text crosses a bezel. The text is
-//! rasterized at the height of the matrix (16 dots) and thresholded into dots.
+//! A train has such a display above every door. The matrix is one long display over
+//! all the displays (the text goes across the bezels), or, as `layout: each`, one on
+//! each of them with the same text. The text is rasterized at the height of the
+//! matrix (16 dots) and thresholded into dots.
 //!
 //! The behavior is traced from videos of the display (the order of the messages,
 //! the English sentences, the numbers after the station names), and what is not
@@ -127,13 +128,15 @@ impl Jr313 {
         let ts = Typeset { font: load_font(&font_path)?, cache: HashMap::new() };
         let (w, h) = (canvas.width, canvas.height);
 
-        // Three displays side by side, each a matrix of `cols` x `ROWS` dots in a bezel.
-        let pitch = ((h as f64 / 41.5).round() as usize).max(2);
-        let pw = w / 3;
+        // One long matrix over all the displays, or one matrix on each of the three,
+        // `cols` x `ROWS` dots in a bezel.
+        let one = cfg.layout != "each";
+        let (count, pw) = if one { (1, w) } else { (3, w / 3) };
+        let pitch = ((h as f64 / if one { 27.5 } else { 41.5 }).round() as usize).max(2);
         let cols = (pw.saturating_sub(5 * pitch)) / pitch;
         let (mw, mh) = (cols * pitch, ROWS * pitch);
         let y0 = h.saturating_sub(mh) / 2;
-        let origins: Vec<(usize, usize)> = (0..3).map(|i| (i * pw + (pw - mw) / 2, y0)).collect();
+        let origins: Vec<(usize, usize)> = (0..count).map(|i| (i * pw + (pw - mw) / 2, y0)).collect();
 
         let color = parse_color(&cfg.color, [255, 106, 31]);
         let mut base = vec![0u8; w * h * 4];
@@ -455,15 +458,26 @@ mod tests {
         }
         assert_eq!(j.position, 1, "the second round is for the next station");
 
-        // The dots are on the frame, in the color of the LEDs, on all three displays.
-        let lit = |f: &[u8], x0: usize| -> usize {
-            (0..540usize).flat_map(|y| (x0..x0 + 1920).map(move |x| (y, x))).filter(|&(y, x)| f[(y * 5760 + x) * 4 + 2] > 200).count()
+        // The dots are on the frame, in the color of the LEDs. Over all the displays
+        // there is one long matrix; with `layout: each`, one on each display.
+        let lit = |f: &[u8], x0: usize, x1: usize| -> usize {
+            (0..540usize).flat_map(|y| (x0..x1).map(move |x| (y, x))).filter(|&(y, x)| f[(y * 5760 + x) * 4 + 2] > 200).count()
         };
-        let mut j = Jr313::new(canvas, &config(&font), bpm.clone()).unwrap();
-        j.render(&mut frame); // the station name is fixed
+        let mut one = Jr313::new(canvas, &config(&font), bpm.clone()).unwrap();
+        assert_eq!(one.origins.len(), 1);
+        assert!(one.cols > 250, "one display of {} columns spans the canvas", one.cols);
+        one.render(&mut frame); // the station name is fixed and centered
+        assert!(lit(&frame, 2000, 3800) > 300, "the name is in the middle of the canvas");
+        assert_eq!(lit(&frame, 0, 1000), 0, "and not at the left end");
+
+        let each_cfg = Jr313Config { layout: "each".into(), ..config(&font) };
+        let mut each = Jr313::new(canvas, &each_cfg, bpm.clone()).unwrap();
+        assert_eq!(each.origins.len(), 3);
+        each.render(&mut frame);
         for panel in 0..3 {
-            assert!(lit(&frame, panel * 1920) > 300, "display {panel} shows the name");
+            assert!(lit(&frame, panel * 1920, (panel + 1) * 1920) > 300, "display {panel} shows the name");
         }
+        let mut j = Jr313::new(canvas, &config(&font), bpm.clone()).unwrap();
 
         // "ただいま 128 BPM" and "ただいま --- BPM" fit on the display, so they stand still.
         for v in [0, crate::train::encode_bpm(128.0), crate::train::encode_bpm(999.0)] {

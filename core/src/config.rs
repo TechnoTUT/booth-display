@@ -357,6 +357,9 @@ pub struct Jr313Config {
     pub scroll_cols_per_sec: f64,
     /// The color of the LEDs, `#rrggbb`.
     pub color: String,
+    /// "one": a single long display over all the displays; "each": one display on
+    /// each of the three, with the same text.
+    pub layout: String,
     /// A Japanese font file; empty uses Noto Sans CJK Regular.
     pub font_path: String,
 }
@@ -376,6 +379,7 @@ impl Default for Jr313Config {
             bpm_sec: 5.0,
             scroll_cols_per_sec: 60.0,
             color: "#FF6A1F".into(),
+            layout: "one".into(),
             font_path: String::new(),
         }
     }

@@ -35,6 +35,9 @@ type JR313Config struct {
 	// ScrollColsPerSec is the speed of the scrolling text in dot columns.
 	ScrollColsPerSec float64 `yaml:"scroll_cols_per_sec" json:"scroll_cols_per_sec"`
 	Color            string  `yaml:"color" json:"color"`
+	// Layout is "one": a single long display over all the displays, or "each":
+	// one display on each of the three, with the same text.
+	Layout string `yaml:"layout" json:"layout"`
 	// FontPath is a Japanese font file; empty looks for a system Noto Sans CJK Regular.
 	FontPath string `yaml:"font_path" json:"font_path"`
 }
@@ -58,6 +61,7 @@ func DefaultJR313() JR313Config {
 		BpmSec:           5,
 		ScrollColsPerSec: 60,
 		Color:            "#FF6A1F",
+		Layout:           "one",
 	}
 }
 
@@ -104,6 +108,9 @@ func (c *JR313Config) Validate() error {
 	}
 	if !hexColor.MatchString(c.Color) {
 		return fmt.Errorf("color must be like #ff6a1f")
+	}
+	if c.Layout != "one" && c.Layout != "each" {
+		return fmt.Errorf("layout must be one or each")
 	}
 	return nil
 }

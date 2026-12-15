@@ -137,7 +137,7 @@ func TestJR313DefaultsAndUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	j := cfg.GetSnapshot().JR313
-	if j.StoppedSec != 2 || len(j.Route) != 9 || !j.Advance || !j.ShowNumbers || j.Color != "#FF6A1F" {
+	if j.StoppedSec != 2 || len(j.Route) != 9 || !j.Advance || !j.ShowNumbers || j.Color != "#FF6A1F" || j.Layout != "one" {
 		t.Errorf("a file that sets one field keeps the defaults: %+v", j)
 	}
 
@@ -173,6 +173,7 @@ func TestJR313DefaultsAndUpdate(t *testing.T) {
 		"seconds":        func(c *JR313Config) { c.NextSec = 0 },
 		"speed":          func(c *JR313Config) { c.ScrollColsPerSec = 1000 },
 		"color":          func(c *JR313Config) { c.Color = "orange" },
+		"layout":         func(c *JR313Config) { c.Layout = "three" },
 		"too long":       func(c *JR313Config) { c.StoppingEN = strings.Repeat("x", 49) },
 	} {
 		bad := cfg.GetSnapshot().JR313

@@ -173,7 +173,7 @@ onMounted(load)
         <StopPicker :stations="travel" :model-value="picked" :presets="stopPresets" @update:model-value="setRoute" />
       </div>
 
-      <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-8 gap-4">
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 col-span-2">
           <span>Start at</span>
           <select v-model.number="config.position" :class="input">
@@ -187,6 +187,13 @@ onMounted(load)
         <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer pt-5">
           <input type="checkbox" v-model="config.show_numbers" class="accent-[#C7000A]" />
           <span>Station numbers</span>
+        </label>
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 col-span-2">
+          <span>Layout</span>
+          <select v-model="config.layout" :class="input">
+            <option value="one">One long display over all three</option>
+            <option value="each">One display on each of the three</option>
+          </select>
         </label>
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>LED color</span>

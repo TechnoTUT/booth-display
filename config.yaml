@@ -82,4 +82,5 @@ jr313:
     bpm_sec: 5 # seconds the BPM stays
     scroll_cols_per_sec: 60 # scroll speed in dot columns
     color: "#FF6A1F" # the LED color
+    layout: one # "one": a single long display over all the displays; "each": one on each of the three
     font_path: "" # a Japanese font file; empty = Noto Sans CJK Regular installed by fonts-noto-cjk

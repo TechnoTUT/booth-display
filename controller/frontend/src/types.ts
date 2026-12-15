@@ -151,5 +151,6 @@ export interface JR313Config {
   bpm_sec: number
   scroll_cols_per_sec: number
   color: string
+  layout: 'one' | 'each'
   font_path: string
 }
