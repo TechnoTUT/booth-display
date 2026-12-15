@@ -2,6 +2,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { Save, CheckCircle2, AlertTriangle, TramFront, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-vue-next'
 import type { ShinkansenConfig, ShinkansenTrain } from '../types'
+import StopPicker from './StopPicker.vue'
+import { tokaido, stopPatterns } from '../shinkansen'
 
 const config = ref<ShinkansenConfig | null>(null)
 const pattern = ref<'nozomi' | 'hikari' | 'kodama'>('nozomi')
@@ -51,6 +53,37 @@ function show(type: 'success' | 'error', text: string) {
   messageType.value = type
   message.value = text
   if (type === 'success') setTimeout(() => (message.value = ''), 4000)
+}
+
+// Picking stops from the line. A train to Tokyo runs the line backwards.
+const direction = ref<'down' | 'up'>('down')
+const ordered = computed(() => (direction.value === 'down' ? tokaido.stations : [...tokaido.stations].reverse()))
+const picked = computed(() => train.value?.stops.map((s) => s.ja) ?? [])
+
+function setStops(kanji: string[]) {
+  if (!train.value) return
+  const byName = new Map(tokaido.stations.map((s) => [s.kanji, s]))
+  train.value.stops = kanji.flatMap((k) => {
+    const s = byName.get(k)
+    return s ? [{ ja: s.kanji, en: s.english }] : []
+  })
+  const last = ordered.value[ordered.value.length - 1]
+  train.value.destination = { ja: last.kanji, en: last.english }
+}
+
+// The presets are listed from Tokyo. The same stations stop a train to Tokyo,
+// except that it starts at Shin-Osaka and ends at Tokyo.
+const directionPatterns = computed(() =>
+  stopPatterns.map((p) => ({
+    label: p.label,
+    stops:
+      p.stops === 'all' || direction.value === 'down' ? p.stops : [...p.stops.filter((k) => k !== '新大阪'), '東京']
+  }))
+)
+
+function changeDirection() {
+  // Keep the stops that are still on the way, in the new order.
+  setStops(picked.value)
 }
 
 function addStop() {
@@ -171,6 +204,18 @@ onMounted(load)
             <option v-for="s in seats" :key="s.key" :value="s.key">{{ s.label }}</option>
           </select>
         </label>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pick the stops from the Tokaido Shinkansen</h3>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Direction</span>
+          <select v-model="direction" @change="changeDirection" :class="input + ' !w-auto'">
+            <option value="down">Down: Tokyo to Shin-Osaka</option>
+            <option value="up">Up: Shin-Osaka to Tokyo</option>
+          </select>
+        </label>
+        <StopPicker :stations="ordered" :model-value="picked" :presets="directionPatterns" @update:model-value="setStops" />
       </div>
 
       <div class="space-y-2">
