@@ -114,7 +114,14 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	cfg := &Config{filePath: path, Shinkansen: DefaultShinkansen()}
+	// The destination's number badge is IY 17 (Shin-Unuma, Inuyama Line green)
+	// unless the file says otherwise; clearing it hides the badge, so it is
+	// not a default that applyDefaults fills in again.
+	cfg := &Config{
+		filePath:   path,
+		Train:      TrainConfig{DestinationCode: "IY", DestinationNumber: "17", DestinationColor: "#07914B"},
+		Shinkansen: DefaultShinkansen(),
+	}
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse yaml config: %w", err)
 	}

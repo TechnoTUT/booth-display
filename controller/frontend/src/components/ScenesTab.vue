@@ -104,7 +104,7 @@ const activeSourceLabel = computed(() => {
   } else if (src === 'shinkansen') {
     return `Shinkansen N700S: ${props.scene.active_target || 'nozomi'}`
   } else if (src === 'train') {
-    return 'Train Display (BPM from plmux)'
+    return 'Meitetsu Display (BPM from plmux)'
   } else if (src === 'rainbow') {
     return 'Rainbow Motion (FFmpeg testsrc)'
   } else if (src === 'testpattern') {
@@ -402,7 +402,7 @@ const activeSourceLabel = computed(() => {
                 <TrainFront class="w-5 h-5" />
               </div>
               <div>
-                <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">Train Display</h4>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">Meitetsu Display</h4>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Destination Sign with BPM from plmux</p>
               </div>
             </div>
