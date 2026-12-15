@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Save, CheckCircle2, AlertTriangle, TrainFront } from 'lucide-vue-next'
 import type { TrainConfig, Localized } from '../types'
-import { kindPresets, stationPresets, lineColors } from '../meitetsu'
+import { kindPresets, routes, lineColors, stationLabel } from '../meitetsu'
 
 const train = ref<TrainConfig | null>(null)
 const message = ref('')
@@ -64,8 +64,16 @@ async function save() {
 
 // Presets fill the form; nothing is saved until Save & Apply.
 const kindChoice = ref('')
+const routeId = ref(routes[0].id)
 const destinationChoice = ref('')
 const stationChoice = ref('')
+const route = computed(() => routes.find((r) => r.id === routeId.value) ?? routes[0])
+
+// Another line has other stations: the choices of the two stations start over.
+function selectRoute() {
+  destinationChoice.value = ''
+  stationChoice.value = ''
+}
 
 function applyKind() {
   const p = kindPresets[Number(kindChoice.value)]
@@ -75,18 +83,18 @@ function applyKind() {
 }
 
 function applyDestination() {
-  const p = stationPresets[Number(destinationChoice.value)]
+  const p = route.value.stations[Number(destinationChoice.value)]
   if (!train.value || !p) return
-  train.value.destination = { ...p.name }
+  train.value.destination = { kanji: p.kanji, hiragana: p.hiragana, english: p.english }
   train.value.destination_code = p.code
   train.value.destination_number = p.number
   train.value.destination_color = lineColors[p.code] ?? train.value.destination_color
 }
 
 function applyStation() {
-  const p = stationPresets[Number(stationChoice.value)]
+  const p = route.value.stations[Number(stationChoice.value)]
   if (!train.value || !p) return
-  train.value.station = { ...p.name }
+  train.value.station = { kanji: p.kanji, hiragana: p.hiragana, english: p.english }
   train.value.station_code = p.code
   train.value.station_number = p.number
   train.value.station_color = lineColors[p.code] ?? train.value.station_color
@@ -130,7 +138,13 @@ onMounted(load)
     </div>
 
     <div v-if="train" class="space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span>Line (the stations below)</span>
+          <select v-model="routeId" @change="selectRoute" :class="input">
+            <option v-for="r in routes" :key="r.id" :value="r.id">{{ r.name }} ({{ r.stations.length }})</option>
+          </select>
+        </label>
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>Service type preset</span>
           <select v-model="kindChoice" @change="applyKind" :class="input">
@@ -142,14 +156,14 @@ onMounted(load)
           <span>Destination preset</span>
           <select v-model="destinationChoice" @change="applyDestination" :class="input">
             <option value="" disabled>Choose…</option>
-            <option v-for="(p, i) in stationPresets" :key="p.label" :value="String(i)">{{ p.label }}</option>
+            <option v-for="(p, i) in route.stations" :key="i" :value="String(i)">{{ stationLabel(p) }}</option>
           </select>
         </label>
         <label class="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
           <span>Next station preset</span>
           <select v-model="stationChoice" @change="applyStation" :class="input">
             <option value="" disabled>Choose…</option>
-            <option v-for="(p, i) in stationPresets" :key="p.label" :value="String(i)">{{ p.label }}</option>
+            <option v-for="(p, i) in route.stations" :key="i" :value="String(i)">{{ stationLabel(p) }}</option>
           </select>
         </label>
       </div>

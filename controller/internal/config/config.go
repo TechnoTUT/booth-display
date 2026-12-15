@@ -114,7 +114,7 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	// The destination's number badge is IY 17 (Shin-Unuma, Inuyama Line green)
+	// The destination's number badge is IY 17 (Shin Unuma, Inuyama Line green)
 	// unless the file says otherwise; clearing it hides the badge, so it is
 	// not a default that applyDefaults fills in again.
 	cfg := &Config{
@@ -173,21 +173,21 @@ func (t *TrainConfig) applyDefaults() {
 	def(&t.KindColor, "#F3F3F6")
 	def(&t.StationColor, "#C8202A")
 	def(&t.DestinationColor, "#C8202A")
-	def(&t.Ticker, "Higashi-Okazaki (NH13), Chiryu")
+	def(&t.Ticker, "Higashi Okazaki (NH13), Chiryu")
 	for _, l := range []struct {
 		l                *Localized
 		kanji, hira, eng string
 	}{
 		{&t.Kind, "快速特急", "かいそくとっきゅう", "Rapid Limited Express"},
-		{&t.Destination, "新鵜沼", "しんうぬま", "Shin-Unuma"},
+		{&t.Destination, "新鵜沼", "しんうぬま", "Shin Unuma"},
 		{&t.NextLabel, "次は", "つぎは", "Next"},
-		{&t.Station, "東岡崎", "ひがしおかざき", "Higashi-Okazaki"},
+		{&t.Station, "東岡崎", "ひがしおかざき", "Higashi Okazaki"},
 	} {
 		if *l.l == (Localized{}) {
 			*l.l = Localized{l.kanji, l.hira, l.eng}
 		}
 	}
-	// The English suffix is empty on purpose ("For Shin-Unuma"), so only an
+	// The English suffix is empty on purpose ("For Shin Unuma"), so only an
 	// entirely empty one gets the default.
 	if t.DestinationSuffix == (Localized{}) {
 		t.DestinationSuffix = Localized{"行", "ゆき", ""}

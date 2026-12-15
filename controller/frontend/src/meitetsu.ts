@@ -1,12 +1,12 @@
 import type { Localized } from './types'
+import lines from './data/meitetsu-lines.json'
 
 /**
  * Presets for the Meitetsu display. What is here was checked:
- * - Station numbers: the icons on Meitetsu's own station pages (meitetsu.co.jp,
- *   train/station_info) and a second, independent lookup agree on all of them;
- *   NH 13 and IY 11 are also on the two photos the display is traced from.
- * - Line colors: NH is red and IY green on both photos; the rest of the line
- *   colors are approximations, as Meitetsu does not publish color values.
+ * - Stations: the line pages of Meitetsu itself (meitetsu.co.jp/train/station_info),
+ *   read by tools/lines/meitetsu.py; NH 13 and IY 11 are also on the two photos
+ *   the display is traced from.
+ * - Line colors: NH is red and IY green on both photos.
  * - Service types: limited express types are red, express types blue and
  *   semi express green. The rapid limited express badge on the photo is white
  *   with dark text, not red.
@@ -27,35 +27,37 @@ export const kindPresets: KindPreset[] = [
   { label: '普通 Local', kind: { kanji: '普通', hiragana: 'ふつう', english: 'Local' }, color: '#3A3A40' }
 ]
 
+/**
+ * Line colors that are known: NH and IY are on both photos. Meitetsu does not
+ * publish color values for the others, so a station of another line keeps the
+ * color that is set.
+ */
 export const lineColors: Record<string, string> = {
   NH: '#CE1929',
-  IY: '#07914B',
-  TA: '#0072BC'
+  IY: '#07914B'
 }
 
-export interface StationPreset {
-  label: string
+/**
+ * Every station of every line, in the order of Meitetsu's own line pages, with
+ * the reading, the English name and the station number (empty where the page
+ * shows none). Built by tools/lines/meitetsu.py.
+ */
+export interface RouteStation {
+  kanji: string
+  hiragana: string
+  english: string
   code: string
   number: string
-  name: Localized
 }
 
-const station = (code: string, number: string, kanji: string, hiragana: string, english: string): StationPreset => ({
-  label: `${kanji} ${code}${number}`,
-  code,
-  number,
-  name: { kanji, hiragana, english }
-})
+export interface Route {
+  id: string
+  name: string
+  stations: RouteStation[]
+}
 
-export const stationPresets: StationPreset[] = [
-  station('NH', '01', '豊橋', 'とよはし', 'Toyohashi'),
-  station('NH', '13', '東岡崎', 'ひがしおかざき', 'Higashi-Okazaki'),
-  station('NH', '19', '知立', 'ちりゅう', 'Chiryu'),
-  station('NH', '34', '金山', 'かなやま', 'Kanayama'),
-  station('NH', '36', '名鉄名古屋', 'めいてつなごや', 'Meitetsu Nagoya'),
-  station('NH', '60', '名鉄岐阜', 'めいてつぎふ', 'Meitetsu Gifu'),
-  station('IY', '11', '柏森', 'かしわもり', 'Kashiwamori'),
-  station('IY', '15', '犬山', 'いぬやま', 'Inuyama'),
-  station('IY', '17', '新鵜沼', 'しんうぬま', 'Shin-Unuma'),
-  station('TA', '22', '常滑', 'とこなめ', 'Tokoname')
-]
+export const routes: Route[] = (lines as { routes: Route[] }).routes
+
+export function stationLabel(s: RouteStation): string {
+  return `${s.code}${s.number} ${s.kanji}`.trim()
+}
