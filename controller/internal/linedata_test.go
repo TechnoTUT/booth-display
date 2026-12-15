@@ -144,3 +144,36 @@ func TestMeitetsuLines(t *testing.T) {
 		}
 	}
 }
+
+func TestTokaidoShinkansenLines(t *testing.T) {
+	f := loadLines(t, "shinkansen-lines.json")
+	checkRoutes(t, f)
+	if len(f.Routes) != 1 || f.Routes[0].ID != "tokaido" {
+		t.Fatalf("routes = %+v", f.Routes)
+	}
+	st := f.Routes[0].Stations
+	if len(st) != 17 || st[0].Kanji != "東京" || st[16].Kanji != "新大阪" {
+		t.Errorf("want the 17 stations from Tokyo to Shin-Osaka, got %d: %s to %s", len(st), st[0].Kanji, st[len(st)-1].Kanji)
+	}
+	data, _ := os.ReadFile(filepath.Join("..", "frontend", "src", "data", "shinkansen-lines.json"))
+	var withKm struct {
+		Routes []struct {
+			Stations []struct {
+				Km float64 `json:"km"`
+			} `json:"stations"`
+		} `json:"routes"`
+	}
+	if err := json.Unmarshal(data, &withKm); err != nil {
+		t.Fatal(err)
+	}
+	prev := -1.0
+	for i, s := range withKm.Routes[0].Stations {
+		if s.Km <= prev {
+			t.Errorf("station %d is at %.1f km, not past %.1f km", i, s.Km, prev)
+		}
+		prev = s.Km
+	}
+	if prev < 552 || prev > 553 {
+		t.Errorf("Shin-Osaka is at %.1f km, want 552.6", prev)
+	}
+}

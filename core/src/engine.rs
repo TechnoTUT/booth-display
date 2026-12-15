@@ -1,7 +1,7 @@
 //! The pipeline as the controller drives it: configuration, start/stop, scene
 //! switching and status. One `Engine` lives for the whole process.
 
-use crate::config::{CanvasConfig, DisplayConfig, PipelineConfig, TrainConfig};
+use crate::config::{CanvasConfig, DisplayConfig, PipelineConfig, ShinkansenConfig, TrainConfig};
 use crate::encoder::Encoder;
 use crate::mixer::{Mixer, SceneStatus, Transition};
 use crate::preview::Preview;
@@ -36,6 +36,7 @@ pub struct Engine {
     displays: Vec<DisplayConfig>,
     pipeline: PipelineConfig,
     train: TrainConfig,
+    shinkansen: ShinkansenConfig,
     /// The BPM of the train display, kept across restarts of the mixer.
     bpm: BpmHandle,
     senders: Vec<Arc<DisplaySender>>,
@@ -50,6 +51,8 @@ pub struct Engine {
     active_mode: String,
     video_file: String,
     ndi_source: String,
+    /// The pattern of the Shinkansen display, kept for restarts.
+    sign_target: String,
 }
 
 impl Engine {
@@ -68,6 +71,7 @@ impl Engine {
         displays: Vec<DisplayConfig>,
         pipeline: PipelineConfig,
         train: TrainConfig,
+        shinkansen: ShinkansenConfig,
     ) -> anyhow::Result<()> {
         let mut senders = Vec::with_capacity(displays.len());
         for d in &displays {
@@ -80,6 +84,7 @@ impl Engine {
         self.displays = displays;
         self.pipeline = pipeline;
         self.train = train;
+        self.shinkansen = shinkansen;
         self.senders = senders;
 
         if !self.running {
@@ -91,7 +96,7 @@ impl Engine {
         }
         let mixer = self.mixer.as_ref().expect("running pipeline has a mixer");
         mixer.set_displays(&self.displays);
-        mixer.set_train(self.train.clone(), self.bpm.clone());
+        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.bpm.clone());
         self.encoder.start(self.canvas.resolve(), &self.displays, &self.senders, &self.pipeline, &|| mixer.subscribe())
     }
 
@@ -99,6 +104,7 @@ impl Engine {
         match self.active_mode.as_str() {
             "ndi" => self.ndi_source.clone(),
             "video" => self.video_file.clone(),
+            "shinkansen" => self.sign_target.clone(),
             _ => String::new(),
         }
     }
@@ -119,6 +125,8 @@ impl Engine {
             }
             anyhow::ensure!(!target.is_empty(), "no NDI source selected");
             self.ndi_source = target.clone();
+        } else if mode == "shinkansen" {
+            self.sign_target = target.clone();
         } else if mode == "video" {
             if target.is_empty() {
                 target = self.video_file.clone();
@@ -128,7 +136,7 @@ impl Engine {
 
         let canvas = self.canvas.resolve();
         let mixer = Mixer::start(canvas, &self.displays)?;
-        mixer.set_train(self.train.clone(), self.bpm.clone());
+        mixer.set_signs(self.train.clone(), self.shinkansen.clone(), self.bpm.clone());
         // The source must start, otherwise play would report success with no picture.
         mixer.switch_source(&mode, &target, Transition::Cut, 0)?;
         self.encoder
@@ -154,6 +162,7 @@ impl Engine {
         match source_type {
             "ndi" => self.ndi_source = target.to_string(),
             "video" => self.video_file = target.to_string(),
+            "shinkansen" => self.sign_target = target.to_string(),
             _ => {}
         }
         self.active_mode = source_type.to_string();

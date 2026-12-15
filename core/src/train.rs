@@ -30,12 +30,12 @@ pub fn encode_bpm(bpm: f64) -> u32 {
     }
 }
 
-type Rgb = [u8; 3];
+pub(crate) type Rgb = [u8; 3];
 
 const NAVY: Rgb = [30, 44, 98];
-const BLACK: Rgb = [8, 8, 10];
-const WHITE: Rgb = [243, 243, 246];
-const INK: Rgb = [24, 30, 56];
+pub(crate) const BLACK: Rgb = [8, 8, 10];
+pub(crate) const WHITE: Rgb = [243, 243, 246];
+pub(crate) const INK: Rgb = [24, 30, 56];
 const GRAY: Rgb = [118, 122, 152];
 const LED_BOX: Rgb = [38, 20, 18];
 const LED_ON: Rgb = [255, 44, 28];
@@ -43,7 +43,7 @@ const LED_OFF: Rgb = [78, 30, 24];
 const RED: Rgb = [200, 30, 36];
 const LIME: Rgb = [150, 190, 60];
 const TILE: Rgb = [170, 172, 178];
-const PROHIBIT: Rgb = [200, 42, 54];
+pub(crate) const PROHIBIT: Rgb = [200, 42, 54];
 const CREAM: Rgb = [236, 233, 216];
 const DEFAULT_KIND: Rgb = [243, 243, 246];
 const DEFAULT_STATION: Rgb = [200, 32, 42];
@@ -54,14 +54,14 @@ const DARK_TEXT: Rgb = [60, 60, 66];
 const TICKER_SPEED: i64 = 6;
 
 /// A BGR0 canvas to draw on.
-struct Surface<'a> {
-    buf: &'a mut [u8],
-    w: usize,
-    h: usize,
+pub(crate) struct Surface<'a> {
+    pub(crate) buf: &'a mut [u8],
+    pub(crate) w: usize,
+    pub(crate) h: usize,
 }
 
 impl Surface<'_> {
-    fn blend(&mut self, x: i64, y: i64, c: Rgb, a: f64) {
+    pub(crate) fn blend(&mut self, x: i64, y: i64, c: Rgb, a: f64) {
         if x < 0 || y < 0 || x as usize >= self.w || y as usize >= self.h || a <= 0.0 {
             return;
         }
@@ -73,14 +73,14 @@ impl Surface<'_> {
         }
     }
 
-    fn fill(&mut self, c: Rgb) {
+    pub(crate) fn fill(&mut self, c: Rgb) {
         for px in self.buf.chunks_exact_mut(4) {
             px.copy_from_slice(&[c[2], c[1], c[0], 0]);
         }
     }
 
     /// An anti-aliased rounded rectangle.
-    fn rrect(&mut self, x: f64, y: f64, w: f64, h: f64, r: f64, c: Rgb) {
+    pub(crate) fn rrect(&mut self, x: f64, y: f64, w: f64, h: f64, r: f64, c: Rgb) {
         let r = r.min(w / 2.0).min(h / 2.0);
         let (cx, cy) = (x + w / 2.0, y + h / 2.0);
         for py in (y.floor() as i64)..((y + h).ceil() as i64) {
@@ -92,7 +92,7 @@ impl Surface<'_> {
         }
     }
 
-    fn disc(&mut self, cx: f64, cy: f64, r: f64, c: Rgb) {
+    pub(crate) fn disc(&mut self, cx: f64, cy: f64, r: f64, c: Rgb) {
         for py in (cy - r - 1.0) as i64..=(cy + r + 1.0) as i64 {
             for px in (cx - r - 1.0) as i64..=(cx + r + 1.0) as i64 {
                 let d = (px as f64 + 0.5 - cx).hypot(py as f64 + 0.5 - cy);
@@ -102,7 +102,7 @@ impl Surface<'_> {
     }
 
     /// A filled polygon, anti-aliased with 3x3 samples per pixel.
-    fn polygon(&mut self, pts: &[(f64, f64)], c: Rgb) {
+    pub(crate) fn polygon(&mut self, pts: &[(f64, f64)], c: Rgb) {
         let (x0, x1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
         let (y0, y1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
         for py in y0.floor() as i64..=y1.ceil() as i64 {
@@ -115,7 +115,7 @@ impl Surface<'_> {
         }
     }
 
-    fn ring(&mut self, cx: f64, cy: f64, radius: f64, thick: f64, c: Rgb) {
+    pub(crate) fn ring(&mut self, cx: f64, cy: f64, radius: f64, thick: f64, c: Rgb) {
         let r = (radius + thick).ceil() as i64;
         for py in (cy as i64 - r)..=(cy as i64 + r) {
             for px in (cx as i64 - r)..=(cx as i64 + r) {
@@ -125,7 +125,7 @@ impl Surface<'_> {
         }
     }
 
-    fn line(&mut self, (x0, y0): (f64, f64), (x1, y1): (f64, f64), thick: f64, c: Rgb) {
+    pub(crate) fn line(&mut self, (x0, y0): (f64, f64), (x1, y1): (f64, f64), thick: f64, c: Rgb) {
         let (len2, pad) = ((x1 - x0).powi(2) + (y1 - y0).powi(2), thick.ceil() as i64 + 1);
         for py in (y0.min(y1) as i64 - pad)..=(y0.max(y1) as i64 + pad) {
             for px in (x0.min(x1) as i64 - pad)..=(x0.max(x1) as i64 + pad) {
@@ -138,7 +138,7 @@ impl Surface<'_> {
     }
 }
 
-struct Glyph {
+pub(crate) struct Glyph {
     xmin: i32,
     ymin: i32,
     w: usize,
@@ -149,13 +149,13 @@ struct Glyph {
 
 /// Text drawing with one font. Glyphs can be squeezed horizontally, as the
 /// narrow letters of a train's LED sign are, to fit a badge.
-struct Typeset {
-    font: Arc<Font>,
-    cache: HashMap<(char, u32), Arc<Glyph>>,
+pub(crate) struct Typeset {
+    pub(crate) font: Arc<Font>,
+    pub(crate) cache: HashMap<(char, u32), Arc<Glyph>>,
 }
 
 impl Typeset {
-    fn glyph(&mut self, ch: char, size: f32) -> Arc<Glyph> {
+    pub(crate) fn glyph(&mut self, ch: char, size: f32) -> Arc<Glyph> {
         let font = &self.font;
         self.cache
             .entry((ch, size.round() as u32))
@@ -166,12 +166,12 @@ impl Typeset {
             .clone()
     }
 
-    fn width(&mut self, text: &str, size: f32) -> f32 {
+    pub(crate) fn width(&mut self, text: &str, size: f32) -> f32 {
         text.chars().map(|c| self.glyph(c, size).advance).sum()
     }
 
     /// Draws `text` with its left edge at `x` and baseline at `base`.
-    fn draw(&mut self, s: &mut Surface, text: &str, x: f64, base: f64, size: f32, xs: f64, c: Rgb) -> f64 {
+    pub(crate) fn draw(&mut self, s: &mut Surface, text: &str, x: f64, base: f64, size: f32, xs: f64, c: Rgb) -> f64 {
         let mut pen = x;
         for ch in text.chars() {
             let g = self.glyph(ch, size);
@@ -182,7 +182,7 @@ impl Typeset {
     }
 
     /// Draws `text` with every glyph centered in a cell of fixed width.
-    fn draw_mono(&mut self, s: &mut Surface, text: &str, x: f64, base: f64, size: f32, cell: f64, c: Rgb) {
+    pub(crate) fn draw_mono(&mut self, s: &mut Surface, text: &str, x: f64, base: f64, size: f32, cell: f64, c: Rgb) {
         for (i, ch) in text.chars().enumerate() {
             let g = self.glyph(ch, size);
             let left = x + i as f64 * cell + (cell - g.advance as f64) / 2.0;
@@ -190,7 +190,7 @@ impl Typeset {
         }
     }
 
-    fn blit(&self, s: &mut Surface, g: &Glyph, pen: f64, base: f64, xs: f64, c: Rgb) {
+    pub(crate) fn blit(&self, s: &mut Surface, g: &Glyph, pen: f64, base: f64, xs: f64, c: Rgb) {
         if g.w == 0 || g.h == 0 {
             return;
         }
@@ -210,12 +210,12 @@ impl Typeset {
     }
 
     /// Draws `text` centered in a box, squeezed to fit when it is too wide.
-    fn draw_fit(&mut self, s: &mut Surface, text: &str, rect: (f64, f64, f64, f64), size: f32, c: Rgb) {
+    pub(crate) fn draw_fit(&mut self, s: &mut Surface, text: &str, rect: (f64, f64, f64, f64), size: f32, c: Rgb) {
         self.draw_fit_aligned(s, text, rect, size, c, true);
     }
 
     /// Like `draw_fit`, at the left edge of the box when `center` is false.
-    fn draw_fit_aligned(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb, center: bool) -> f64 {
+    pub(crate) fn draw_fit_aligned(&mut self, s: &mut Surface, text: &str, (x, y, w, h): (f64, f64, f64, f64), size: f32, c: Rgb, center: bool) -> f64 {
         let mut size = size;
         let mut natural = self.width(text, size) as f64;
         let mut xs = 1.0;
@@ -256,7 +256,7 @@ fn digit_cells(bpm_x100: u32) -> [u8; 3] {
     std::array::from_fn(|i| if i < lead { 0 } else { SEGMENTS[digits[i] as usize] })
 }
 
-fn point_in_poly(px: f64, py: f64, poly: &[(f64, f64)]) -> bool {
+pub(crate) fn point_in_poly(px: f64, py: f64, poly: &[(f64, f64)]) -> bool {
     let mut inside = false;
     for i in 0..poly.len() {
         let (p1, p2) = (poly[i], poly[(i + 1) % poly.len()]);
@@ -366,7 +366,7 @@ pub const DEFAULT_FONT_PATHS: &[&str] = &[
 /// the display is rebuilt whenever the configuration is applied.
 static FONT_CACHE: Mutex<Option<(String, Arc<Font>)>> = Mutex::new(None);
 
-fn load_font(path: &str) -> anyhow::Result<Arc<Font>> {
+pub(crate) fn load_font(path: &str) -> anyhow::Result<Arc<Font>> {
     let path = if path.is_empty() {
         DEFAULT_FONT_PATHS.iter().find(|p| std::path::Path::new(p).exists()).copied().ok_or_else(|| {
             anyhow::anyhow!("no Japanese font found: install fonts-noto-cjk or set train.font_path in config.yaml")
@@ -401,7 +401,7 @@ struct TickerPlace {
 const SCRIPTS: usize = 3;
 
 /// `#rrggbb` to a color; anything else is `default`.
-fn parse_color(text: &str, default: Rgb) -> Rgb {
+pub(crate) fn parse_color(text: &str, default: Rgb) -> Rgb {
     let hex = text.trim().trim_start_matches('#');
     match (hex.len(), u32::from_str_radix(hex, 16)) {
         (6, Ok(v)) => [(v >> 16) as u8, (v >> 8) as u8, v as u8],
@@ -410,7 +410,7 @@ fn parse_color(text: &str, default: Rgb) -> Rgb {
 }
 
 /// White text on a dark background, dark text on a light one.
-fn text_on(bg: Rgb) -> Rgb {
+pub(crate) fn text_on(bg: Rgb) -> Rgb {
     let luma = 0.299 * bg[0] as f64 + 0.587 * bg[1] as f64 + 0.114 * bg[2] as f64;
     if luma > 150.0 {
         INK
@@ -419,7 +419,7 @@ fn text_on(bg: Rgb) -> Rgb {
     }
 }
 
-fn lighten(c: Rgb, by: u8) -> Rgb {
+pub(crate) fn lighten(c: Rgb, by: u8) -> Rgb {
     c.map(|v| v.saturating_add(by))
 }
 

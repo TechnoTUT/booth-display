@@ -27,6 +27,7 @@ mod preview;
 mod protocol;
 mod scale;
 mod sender;
+mod shinkansen;
 mod testpattern;
 mod train;
 mod vaapi;
@@ -34,7 +35,7 @@ mod vaenc;
 mod x264;
 mod x264enc;
 
-use config::{CanvasConfig, DisplayConfig, PipelineConfig, TrainConfig};
+use config::{CanvasConfig, DisplayConfig, PipelineConfig, ShinkansenConfig, TrainConfig};
 use engine::Engine;
 use mixer::Transition;
 use serde::Deserialize;
@@ -58,6 +59,8 @@ enum Command {
         pipeline: PipelineConfig,
         #[serde(default)]
         train: TrainConfig,
+        #[serde(default)]
+        shinkansen: ShinkansenConfig,
     },
     Start {
         #[serde(default)]
@@ -180,8 +183,8 @@ fn run_engine() {
                 reply(id, Ok(json!({})));
                 continue;
             }
-            Command::Configure { canvas, displays, pipeline, train } => {
-                engine.lock().unwrap().configure(canvas, displays, pipeline, train).map(|_| json!({}))
+            Command::Configure { canvas, displays, pipeline, train, shinkansen } => {
+                engine.lock().unwrap().configure(canvas, displays, pipeline, train, shinkansen).map(|_| json!({}))
             }
             Command::Start { mode, target } => engine.lock().unwrap().start(&mode, &target).map(|_| json!({})),
             Command::Stop => {

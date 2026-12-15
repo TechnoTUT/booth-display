@@ -352,6 +352,22 @@ How the display was checked against Meitetsu:
 | The speed readout (`ただいま` ... `km/h`) that the BPM replaces | The first photo; the lookup says the older LED displays show it |
 | Kanji, hiragana and English in turn, the seconds each stays, the text of the ticker | Not confirmed; the order is as requested, `cycle_sec` is configurable, and the ticker's default is the visible part of the photo |
 
+### Shinkansen display
+
+The `shinkansen` source draws the information screen above the doors of an N700S, traced from a photo: the car number and its seat type, the train name and number, the destination and a no-smoking mark in the top row, and the stops in the lower row. The Scenes tab has a tile for each pattern (the source's target is `nozomi`, `hikari` or `kodama`, so the patterns switch live with a transition). The sign alternates **Japanese and English**; after each stop list (which scrolls when it does not fit) it shows the **BPM of the tempo master deck of plmux** (`---` without one), as the real sign has no speed to show. The top row's cells are one display wide each, so the lines between them fall on the bezels.
+
+The trains are edited in the Web GUI (Config tab, *Shinkansen Display*) or in the `shinkansen:` section of `config.yaml`. The defaults are one pattern of each service from Tokyo to Shin-Osaka:
+
+| Pattern | Number | Stops after Tokyo |
+|---|---|---|
+| `nozomi` | 233 | 品川, 新横浜, 名古屋, 京都, 新大阪 |
+| `hikari` | 633 | 品川, 新横浜, 豊橋, 名古屋, 岐阜羽島, 米原, 京都, 新大阪 |
+| `kodama` | 813 | every station: 品川, 新横浜, 小田原, 熱海, 三島, 新富士, 静岡, 掛川, 浜松, 豊橋, 三河安城, 名古屋, 岐阜羽島, 米原, 京都, 新大阪 |
+
+The Web GUI also holds the whole line: *Pick the stops from the Tokaido Shinkansen* lists its 17 stations (`controller/frontend/src/data/shinkansen-lines.json`, with the distance from Tokyo) as check boxes, for a train to Shin-Osaka or to Tokyo, with one click for the stops of a Nozomi, of a Hikari (one pattern) and of a Kodama (every station). Picking stops sets the stops of the selected train and its destination. The station data is built by `tools/lines/tokaido_shinkansen.py` from the station table of the Japanese Wikipedia article (a secondary source: JR Central publishes no such table as text); the script stops if the table is not exactly these 17 stations in this order. The English names are JR Central's usual spelling; the nine stations that are also on the Tokaido Line (Atami, Mishima, Shizuoka, Kakegawa, Hamamatsu, Toyohashi, Mikawa-Anjo, Nagoya, Maibara) agree with JR Central's official station numbering map. `go test` checks the count, the order and the distances.
+
+The numbers are examples inside the blocks of the Tokaido Shinkansen (のぞみ 230-293, ひかり 630-660 台, こだま 800-857), not trains looked up in the timetable. Each train has its `name`, `number`, `car`, `seat` (`reserved`, `non_reserved` or `green`; set per train, because the non-reserved cars change with the service and the season), `destination` and `stops`, each text in Japanese (`ja`) and English (`en`). `hold_sec`, `bpm_sec`, `scroll_px_per_sec`, the colors (`#rrggbb`) and `font_path` (Noto Sans CJK Regular by default) are shared. The font and `plmux_url` of the Meitetsu display (above) are read from `config.yaml` only.
+
 ---
 
 ## License
