@@ -20,8 +20,8 @@ See [docs/](docs/) for the architecture and protocol details:
 - Rust: stable (cargo), with a C compiler (`gcc`)
 - Node.js: 20 or later
 - libx264 runtime library (`libx264-164` on Debian/Ubuntu, `x264-libs` from RPM Fusion): the software encoder, used when VA-API is unavailable. booth-core loads it at run time and does not bundle it.
-- FFmpeg: 6.0 or later, only for video-file and rainbow input and the `vaapi-ffmpeg` comparison encoder. Without it, test pattern, logo, train display and NDI input and both regular encoders still work.
-- A Japanese font (`fonts-noto-cjk`), only for the train display
+- FFmpeg: 6.0 or later, only for video-file and rainbow input and the `vaapi-ffmpeg` comparison encoder. Without it, test pattern, logo, Meitetsu display and NDI input and both regular encoders still work.
+- A Japanese font (`fonts-noto-cjk`), only for the Meitetsu display
 - Intel VA-API driver for fast encoding at low CPU load: `intel-media-driver` (iHD) on 5th-gen Broadwell and newer, or the legacy `i965` driver on 3rd/4th-gen Ivy Bridge / Haswell (the reference target is a Core i5-3470)
 - NDI runtime (`libndi.so.6`) for NDI input: installed from the official NDI SDK for Linux with `make setup-ndi` (see [NDI runtime](#ndi-runtime))
 - uv: Python package manager (only for the client simulator)
@@ -174,7 +174,7 @@ Then open the dashboard in a browser:
 
 ## Container image and Kubernetes
 
-[Containerfile](Containerfile) builds one image with `display-controller` and `booth-core`, the VA-API drivers (iHD and i965), libx264, FFmpeg and Noto Sans CJK (for the train display). It runs as UID 10001 and keeps `config.yaml` on the `/data` volume: on the first start the entrypoint copies it from `/etc/booth-display/config.yaml` (the image's default, or a ConfigMap mounted there), and from then on the Web GUI saves its changes to `/data/config.yaml`. Video files go in `/data/assets/`. Arguments are passed on to `display-controller` (e.g. `-auto-start`).
+[Containerfile](Containerfile) builds one image with `display-controller` and `booth-core`, the VA-API drivers (iHD and i965), libx264, FFmpeg and Noto Sans CJK (for the Meitetsu display). It runs as UID 10001 and keeps `config.yaml` on the `/data` volume: on the first start the entrypoint copies it from `/etc/booth-display/config.yaml` (the image's default, or a ConfigMap mounted there), and from then on the Web GUI saves its changes to `/data/config.yaml`. Video files go in `/data/assets/`. Arguments are passed on to `display-controller` (e.g. `-auto-start`).
 
 ```bash
 git submodule update --init
@@ -313,30 +313,43 @@ pipeline:
   vaapi_device: "/dev/dri/renderD128" # VA-API device node
   send_rate_mbps: 0 # pacing of each display's packets in Mbps; 0 = default (80), -1 = off
 
-train: # the train display source, see below (every field is optional)
+train: # the Meitetsu display source (`train`), see below (every field is optional)
   plmux_url: "http://plmux:8080" # the BPM comes from here; empty shows ---
 ```
 
-### Train display
+### Meitetsu display (`train` source)
 
-The `train` source (Source: *Train Display*, or the *Train Display* tile in Scenes) draws the destination sign of a Japanese commuter train over the whole canvas: the car number and a no-smoking mark, the service type and destination, the next station, and a scrolling English ticker. The texts cycle through **kanji, hiragana and English** (4 seconds each by default). Where the train shows its speed, it shows the **BPM of the tempo master deck of [plmux](https://github.com/TechnoTUT/plmux)** in red seven-segment digits (`---` when there is no master deck or plmux cannot be reached).
+The `train` source (Source: *Meitetsu Display*, or the *Meitetsu Display* tile in Scenes) draws the information display above the doors of a Meitetsu (名鉄) train over the whole canvas: the car number, a no-smoking mark and the toilet pictogram, the service type and destination with their station number badges, the next station, and a scrolling English ticker. The texts cycle through **kanji, hiragana and English** (4 seconds each by default). Where the train shows its speed, it shows the **BPM of the tempo master deck of [plmux](https://github.com/TechnoTUT/plmux)** in red seven-segment digits (`---` when there is no master deck or plmux cannot be reached). The source is called `train` in the API and in `config.yaml`.
 
-The texts are edited in the Web GUI (Config tab, *Train Display*), or in the `train:` section of `config.yaml`. Each of `kind`, `destination`, `destination_suffix`, `next_label` and `station` has a `kanji`, `hiragana` and `english` text; one left empty shows the kanji (the English suffix is empty on purpose: "For Shin-Unuma").
+The texts are edited in the Web GUI (Config tab, *Meitetsu Display*), or in the `train:` section of `config.yaml`. The Web GUI has presets for the service types (特急, 快速特急, 急行, 快速急行, 準急, 普通) and for ten stations with their station numbers; a preset only fills the form until it is saved. Each of `kind`, `destination`, `destination_suffix`, `destination_prefix`, `next_label` and `station` has a `kanji`, `hiragana` and `english` text; one left empty shows the kanji (the English suffix is empty on purpose: "For Shin-Unuma").
 
 | Key | Shown as |
 |---|---|
 | `car` | car number (`号車` is added) |
-| `kind`, `destination`, `destination_suffix` | service type badge, destination badge |
-| `next_label`, `station`, `station_code`, `station_number` | the next station and its number badge |
-| `destination_prefix`, `destination_code`, `destination_number` | the small "For" and the number badge of the destination (hidden when the code and number are empty) |
-| `kind_color`, `station_color`, `destination_color` | `#rrggbb` of the service type badge and of the top of the number badges |
+| `kind`, `kind_color` | service type badge: white for a rapid limited express (快速特急) and a rapid express, a color for the others |
+| `destination`, `destination_suffix`, `destination_prefix` | destination badge, with a small "For" in English |
+| `destination_code`, `destination_number`, `destination_color` | the destination's number badge (IY 17 for Shin-Unuma), hidden when the code and number are empty |
+| `next_label`, `station`, `station_code`, `station_number`, `station_color` | the next station and its number badge |
 | `toilet_car` | the car with the toilet; the pictogram is hidden when empty |
 | `ticker` | scrolling English text |
 | `cycle_sec` | seconds each script stays on screen |
 | `font_path` | Japanese font file; empty uses Noto Sans CJK Bold (`fonts-noto-cjk`, already in the image). Config file only |
 | `plmux_url` | base URL of plmux; the controller follows its `/ws` and reads `masterBpm` of the `state` messages. Config file only, read at startup |
 
-The controller reconnects to plmux with a backoff, and shows `---` while it is away. The three groups (car number and no-smoking mark, text, BPM and ticker) are one display wide each, so that no element is cut by a bezel; this assumes three displays. Without a Japanese font, playing the source fails with a message that names the font.
+The controller reconnects to plmux with a backoff, and shows `---` while it is away. The three groups (car number, no-smoking mark and toilet; text; BPM and ticker) are one display wide each, so that no element is cut by a bezel; this assumes three displays. Without a Japanese font, playing the source fails with a message that names the font.
+
+How the display was checked against Meitetsu:
+
+| Fact | Evidence |
+|---|---|
+| Station numbers (NH 01 Toyohashi, NH 13 Higashi-Okazaki, NH 19 Chiryu, NH 34 Kanayama, NH 36 Meitetsu Nagoya, NH 60 Meitetsu Gifu, IY 11 Kashiwamori, IY 15 Inuyama, IY 17 Shin-Unuma, TA 22 Tokoname) | The numbering icons on Meitetsu's own station pages (meitetsu.co.jp/train/station_info) and a second lookup agree; NH 13 and IY 11 are also on the two photos the display is traced from. Shin-Unuma is on the Inuyama Line, so its code is IY, not KG |
+| Number badge: the line symbol in white on the line color above, the number in dark on white below | Both photos; a second lookup agrees |
+| Line colors: NH red, IY green | Both photos. The other line colors in the Web GUI presets are approximations: Meitetsu does not publish color values |
+| Service types: limited express red, express blue, semi express green | A published article on train type colors (trafficnews.jp); the red limited express badge is on one photo |
+| 快速特急 is a white badge with dark text | The first photo (measured: text RGB 50, 48, 67). The article says the text takes the type color; the photo does not show that, so the photo is followed |
+| English: Limited Express, Rapid Limited Express, Express, Rapid Express, Semi Express, Local; `For` + destination; `Next` + station | One AI-assisted lookup (not found on a Meitetsu page); `For Toyohashi`, `Next Kashiwamori` and `Limited Express` are on the second photo |
+| The speed readout (`ただいま` ... `km/h`) that the BPM replaces | The first photo; the lookup says the older LED displays show it |
+| Kanji, hiragana and English in turn, the seconds each stays, the text of the ticker | Not confirmed; the order is as requested, `cycle_sec` is configurable, and the ticker's default is the visible part of the photo |
 
 ---
 
