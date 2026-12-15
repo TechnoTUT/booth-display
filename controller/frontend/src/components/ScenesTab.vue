@@ -77,6 +77,9 @@ function isCurrentLive(sourceType: string, target: string = '') {
   if (sourceType === 'train') {
     return props.scene.active_source === 'train'
   }
+  if (sourceType === 'jr313') {
+    return props.scene.active_source === 'jr313'
+  }
   if (sourceType === 'shinkansen') {
     return props.scene.active_source === 'shinkansen' && (!target || props.scene.active_target === target)
   }
@@ -101,6 +104,8 @@ const activeSourceLabel = computed(() => {
     return `Video: ${props.scene.active_target || props.videoFilePath || 'Local File'}`
   } else if (src === 'logo') {
     return 'TechnoTUT Logo'
+  } else if (src === 'jr313') {
+    return 'JR Central 313 Series (BPM from plmux)'
   } else if (src === 'shinkansen') {
     return `Shinkansen N700S: ${props.scene.active_target || 'nozomi'}`
   } else if (src === 'train') {
@@ -452,6 +457,40 @@ const activeSourceLabel = computed(() => {
 
           <div class="flex items-center justify-between text-xs text-slate-500">
             <span>{{ p.note }}</span>
+            <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline">TAKE &rarr;</span>
+          </div>
+        </div>
+
+        <!-- 6. JR Central 313 Series Tile -->
+        <div
+          @click="handleTake('jr313', '')"
+          :class="[
+            'relative p-4 rounded-xl border-2 transition cursor-pointer select-none flex flex-col justify-between h-32 group',
+            isCurrentLive('jr313')
+              ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20 shadow-md shadow-red-500/10'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50'
+          ]"
+        >
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="p-2 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                <TramFront class="w-5 h-5" />
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">JR Central 313 Series</h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">LED above the doors, Tokaido Line</p>
+              </div>
+            </div>
+            <span
+              v-if="isCurrentLive('jr313')"
+              class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white uppercase tracking-wider"
+            >
+              LIVE
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span>Stops along the line</span>
             <span class="font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline">TAKE &rarr;</span>
           </div>
         </div>
