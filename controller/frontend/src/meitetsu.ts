@@ -38,9 +38,9 @@ export const lineColors: Record<string, string> = {
 }
 
 /**
- * Every station of every line, in the order of Meitetsu's own line pages, with
- * the reading, the English name and the station number (empty where the page
- * shows none). Built by tools/lines/meitetsu.py.
+ * Every station of the routes of the 1200 series, in the order of Meitetsu's own
+ * line pages, with the reading, the English name and the station number. Built
+ * by tools/lines/meitetsu.py.
  */
 export interface RouteStation {
   kanji: string
