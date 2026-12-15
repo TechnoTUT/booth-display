@@ -153,6 +153,173 @@ impl Default for TrainConfig {
     }
 }
 
+/// A text in Japanese and in English.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Bilingual {
+    pub ja: String,
+    pub en: String,
+}
+
+impl Bilingual {
+    fn new(ja: &str, en: &str) -> Self {
+        Self { ja: ja.into(), en: en.into() }
+    }
+
+    /// The English text, or the Japanese when there is none.
+    pub fn en_or_ja(&self) -> &str {
+        self.get(1)
+    }
+
+    /// The text in script `lang`: 0 Japanese, 1 English (the Japanese when
+    /// there is no English).
+    pub fn get(&self, lang: usize) -> &str {
+        if lang == 1 && !self.en.is_empty() {
+            &self.en
+        } else {
+            &self.ja
+        }
+    }
+}
+
+/// One train of the Shinkansen display: what the top row and the stop list say.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct ShinkansenTrain {
+    /// The service: "のぞみ" / "NOZOMI".
+    pub name: Bilingual,
+    /// The train number without the 号: "217".
+    pub number: String,
+    pub car: String,
+    /// "reserved", "non_reserved" or "green".
+    pub seat: String,
+    pub destination: Bilingual,
+    /// The stops in order, not counting the starting station.
+    #[serde(deserialize_with = "null_as_default")]
+    pub stops: Vec<Bilingual>,
+}
+
+/// A JSON null (a list that was never set) as the default.
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+fn stops(list: &[(&str, &str)]) -> Vec<Bilingual> {
+    list.iter().map(|(ja, en)| Bilingual::new(ja, en)).collect()
+}
+
+impl ShinkansenTrain {
+    fn new(name: (&str, &str), number: &str, list: &[(&str, &str)]) -> Self {
+        Self {
+            name: Bilingual::new(name.0, name.1),
+            number: number.into(),
+            car: "7".into(),
+            seat: "reserved".into(),
+            destination: Bilingual::new("新大阪", "Shin-Osaka"),
+            stops: stops(list),
+        }
+    }
+}
+
+impl Default for ShinkansenTrain {
+    fn default() -> Self {
+        Self::new(("のぞみ", "NOZOMI"), "233", &[("品川", "Shinagawa"), ("新横浜", "Shin-Yokohama"), ("名古屋", "Nagoya"), ("京都", "Kyoto"), ("新大阪", "Shin-Osaka")])
+    }
+}
+
+/// What the Shinkansen display (`shinkansen` source) shows. The pattern is
+/// chosen with the source's target: "nozomi", "hikari" or "kodama".
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct ShinkansenConfig {
+    pub nozomi: ShinkansenTrain,
+    pub hikari: ShinkansenTrain,
+    pub kodama: ShinkansenTrain,
+    /// Seconds the stop list stays when it fits on the display, and the BPM.
+    pub hold_sec: f64,
+    pub bpm_sec: f64,
+    /// Scroll speed of a stop list that does not fit, in pixels per second.
+    pub scroll_px_per_sec: f64,
+    /// Colors as `#rrggbb`; empty or invalid uses the default.
+    pub car_color: String,
+    pub reserved_color: String,
+    pub non_reserved_color: String,
+    pub green_color: String,
+    pub stops_color: String,
+    pub line_color: String,
+    /// A Japanese font file; empty uses Noto Sans CJK Regular.
+    pub font_path: String,
+}
+
+impl ShinkansenConfig {
+    /// The train of pattern `name` ("nozomi" when unknown).
+    pub fn train(&self, name: &str) -> &ShinkansenTrain {
+        match name {
+            "hikari" => &self.hikari,
+            "kodama" => &self.kodama,
+            _ => &self.nozomi,
+        }
+    }
+}
+
+impl Default for ShinkansenConfig {
+    fn default() -> Self {
+        Self {
+            nozomi: ShinkansenTrain::default(),
+            hikari: ShinkansenTrain::new(
+                ("ひかり", "HIKARI"),
+                "633",
+                &[
+                    ("品川", "Shinagawa"),
+                    ("新横浜", "Shin-Yokohama"),
+                    ("豊橋", "Toyohashi"),
+                    ("名古屋", "Nagoya"),
+                    ("岐阜羽島", "Gifu-Hashima"),
+                    ("米原", "Maibara"),
+                    ("京都", "Kyoto"),
+                    ("新大阪", "Shin-Osaka"),
+                ],
+            ),
+            kodama: ShinkansenTrain::new(
+                ("こだま", "KODAMA"),
+                "813",
+                &[
+                    ("品川", "Shinagawa"),
+                    ("新横浜", "Shin-Yokohama"),
+                    ("小田原", "Odawara"),
+                    ("熱海", "Atami"),
+                    ("三島", "Mishima"),
+                    ("新富士", "Shin-Fuji"),
+                    ("静岡", "Shizuoka"),
+                    ("掛川", "Kakegawa"),
+                    ("浜松", "Hamamatsu"),
+                    ("豊橋", "Toyohashi"),
+                    ("三河安城", "Mikawa-Anjo"),
+                    ("名古屋", "Nagoya"),
+                    ("岐阜羽島", "Gifu-Hashima"),
+                    ("米原", "Maibara"),
+                    ("京都", "Kyoto"),
+                    ("新大阪", "Shin-Osaka"),
+                ],
+            ),
+            hold_sec: 6.0,
+            bpm_sec: 5.0,
+            scroll_px_per_sec: 360.0,
+            car_color: "#3F6FE0".into(),
+            reserved_color: "#9BE8B4".into(),
+            non_reserved_color: "#FFD65A".into(),
+            green_color: "#6FDC78".into(),
+            stops_color: "#F0594A".into(),
+            line_color: "#5B8CF0".into(),
+            font_path: String::new(),
+        }
+    }
+}
+
 /// Default pacing: a little under a 100BASE-TX display link.
 pub const DEFAULT_SEND_RATE_MBPS: i64 = 80;
 
@@ -209,6 +376,14 @@ mod tests {
         assert_eq!(m("auto"), EncoderMode::Vaapi("/dev/null".into()));
         let missing = PipelineConfig { encoder: "auto".into(), vaapi_device: "/nonexistent".into(), ..Default::default() };
         assert_eq!(missing.mode(), EncoderMode::Software);
+    }
+
+    #[test]
+    fn a_null_list_of_stops_is_empty() {
+        let cfg: ShinkansenConfig = serde_json::from_str(r#"{"nozomi":{"stops":null},"kodama":{"stops":[{"ja":"京都","en":"Kyoto"}]}}"#).unwrap();
+        assert!(cfg.nozomi.stops.is_empty());
+        assert_eq!(cfg.kodama.stops.len(), 1);
+        assert_eq!(cfg.hikari, ShinkansenConfig::default().hikari, "what is missing keeps its default");
     }
 
     #[test]
