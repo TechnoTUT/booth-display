@@ -6,6 +6,7 @@ import {
 } from 'lucide-vue-next'
 import type { DisplayConfig } from '../types'
 import TrainSettings from './TrainSettings.vue'
+import ShinkansenSettings from './ShinkansenSettings.vue'
 
 defineProps<{
   editableDisplays: DisplayConfig[]
@@ -140,5 +141,6 @@ const emit = defineEmits<{
     </div>
 
     <TrainSettings />
+    <ShinkansenSettings />
   </div>
 </template>

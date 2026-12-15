@@ -102,3 +102,33 @@ export interface TrainConfig {
   font_path: string
   plmux_url: string
 }
+
+export interface Bilingual {
+  ja: string
+  en: string
+}
+
+export interface ShinkansenTrain {
+  name: Bilingual
+  number: string
+  car: string
+  seat: 'reserved' | 'non_reserved' | 'green'
+  destination: Bilingual
+  stops: Bilingual[]
+}
+
+export interface ShinkansenConfig {
+  nozomi: ShinkansenTrain
+  hikari: ShinkansenTrain
+  kodama: ShinkansenTrain
+  hold_sec: number
+  bpm_sec: number
+  scroll_px_per_sec: number
+  car_color: string
+  reserved_color: string
+  non_reserved_color: string
+  green_color: string
+  stops_color: string
+  line_color: string
+  font_path: string
+}

@@ -50,7 +50,7 @@ const metrics = ref<DisplayMetrics[]>([])
 const config = ref<AppConfig | null>(null)
 const editableDisplays = ref<DisplayConfig[]>([])
 
-const selectedMode = ref<'testpattern' | 'rainbow' | 'logo' | 'train' | 'video' | 'ndi'>('testpattern')
+const selectedMode = ref<'testpattern' | 'rainbow' | 'logo' | 'train' | 'shinkansen' | 'video' | 'ndi'>('testpattern')
 const videoFilePath = ref('')
 const selectedNdiSource = ref('')
 const ndiSources = ref<NDISourceItem[]>([])
