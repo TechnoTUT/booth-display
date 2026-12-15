@@ -23,7 +23,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install libx264, ffmpeg and a Japanese font (the train and Shinkansen display tests)
+      - name: Install libx264, ffmpeg and a Japanese font (the display tests)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libx264-164 ffmpeg fonts-noto-cjk
@@ -47,12 +47,13 @@ jobs:
         run: npm ci --prefix controller/frontend
 
       # The Go controller embeds the frontend build, so it is built first.
-      # TRAIN_TEST_FONT and SHINKANSEN_TEST_FONT make the train and Shinkansen
-      # display tests fail, not skip, when the font is missing.
+      # TRAIN_TEST_FONT, SHINKANSEN_TEST_FONT and JR313_TEST_FONT make the display
+      # tests fail, not skip, when the font is missing.
       - name: Build and test
         env:
           TRAIN_TEST_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
           SHINKANSEN_TEST_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+          JR313_TEST_FONT: /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
         run: make build-frontend test
 
       # Report only: shared runners are too noisy to fail a build on a number.
