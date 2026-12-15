@@ -128,7 +128,7 @@ impl Jr313 {
         let (w, h) = (canvas.width, canvas.height);
 
         // Three displays side by side, each a matrix of `cols` x `ROWS` dots in a bezel.
-        let pitch = ((h as f64 / 34.0).round() as usize).max(2);
+        let pitch = ((h as f64 / 41.5).round() as usize).max(2);
         let pw = w / 3;
         let cols = (pw.saturating_sub(5 * pitch)) / pitch;
         let (mw, mh) = (cols * pitch, ROWS * pitch);
@@ -204,7 +204,7 @@ impl Jr313 {
             } else if is_wide(ch) {
                 TEXT_ROWS
             } else {
-                g.advance.round() as usize + 1
+                (g.advance.round() as usize).max(1)
             };
             glyphs.push((g, width, adv));
             width += adv;
@@ -242,9 +242,15 @@ impl Jr313 {
         let mut out = Vec::new();
         let hold = |sec: f64| (sec.max(0.5) * fps) as i64;
 
+        // A text that does not fit on the display scrolls instead of standing still.
         let fixed = |me: &mut Self, text: &str, sec: f64, out: &mut Vec<Timed>| {
             let d = me.dots(text);
-            out.push(Timed { step: Step::Fixed(d), frames: hold(sec) });
+            if d.w > me.cols {
+                let frames = me.scroll_frames(&d).max(hold(sec));
+                out.push(Timed { step: Step::Scroll(d), frames });
+            } else {
+                out.push(Timed { step: Step::Fixed(d), frames: hold(sec) });
+            }
         };
         fixed(self, &spaced_name(&here.ja), self.cfg.stopped_sec, &mut out);
         let Some(next) = route.get(at + 1) else { return out };
@@ -275,7 +281,7 @@ impl Jr313 {
         let v = self.bpm.load(Ordering::Relaxed);
         if self.bpm_dots.as_ref().map(|(b, _)| *b) != Some(v) {
             let number = if v == 0 { "---".to_string() } else { (((v + 50) / 100).min(999)).to_string() };
-            let d = self.dots(&format!("ただいま　{number} BPM"));
+            let d = self.dots(&format!("ただいま {number} BPM"));
             self.bpm_dots = Some((v, d));
         }
         &self.bpm_dots.as_ref().expect("just set").1
@@ -339,13 +345,13 @@ impl Jr313 {
             Fixed(Dots),
             Scroll(Dots, i64, i64),
             Nothing,
-            Bpm,
+            Bpm(i64, i64),
         }
         let view = match &self.steps[self.step] {
             Timed { step: Step::Fixed(d), .. } => View::Fixed(d.clone()),
             Timed { step: Step::Scroll(d), frames } => View::Scroll(d.clone(), t, *frames),
             Timed { step: Step::Blank, .. } => View::Nothing,
-            Timed { step: Step::Bpm, .. } => View::Bpm,
+            Timed { step: Step::Bpm, frames } => View::Bpm(t, *frames),
         };
         match view {
             View::Fixed(d) => self.put(frame, &d, (self.cols as i32 - d.w as i32) / 2),
@@ -354,9 +360,14 @@ impl Jr313 {
                 let x = self.cols as f64 - travel * (t as f64 / frames.max(1) as f64);
                 self.put(frame, &d, x.round() as i32)
             }
-            View::Bpm => {
+            View::Bpm(t, frames) => {
                 let d = self.bpm_message().clone();
-                self.put(frame, &d, (self.cols as i32 - d.w as i32) / 2)
+                if d.w > self.cols {
+                    let x = self.cols as f64 - (self.cols + d.w) as f64 * (t as f64 / frames.max(1) as f64);
+                    self.put(frame, &d, x.round() as i32)
+                } else {
+                    self.put(frame, &d, (self.cols as i32 - d.w as i32) / 2)
+                }
             }
             View::Nothing => {}
         }
@@ -452,6 +463,13 @@ mod tests {
         j.render(&mut frame); // the station name is fixed
         for panel in 0..3 {
             assert!(lit(&frame, panel * 1920) > 300, "display {panel} shows the name");
+        }
+
+        // "ただいま 128 BPM" and "ただいま --- BPM" fit on the display, so they stand still.
+        for v in [0, crate::train::encode_bpm(128.0), crate::train::encode_bpm(999.0)] {
+            bpm.store(v, Ordering::Relaxed);
+            let w = j.bpm_message().w;
+            assert!(w <= j.cols, "the BPM message is {w} columns, the display {}", j.cols);
         }
 
         // The BPM message follows the BPM.
