@@ -63,3 +63,11 @@ train:
     cycle_sec: 4 # seconds each script stays on screen
     font_path: "" # a Japanese font file; empty = Noto Sans CJK Bold installed by fonts-noto-cjk
     plmux_url: "" # e.g. http://plmux:8080; empty shows --- instead of the BPM
+shinkansen:
+    # The Shinkansen (N700S) display source: Japanese and English in turn, and the BPM of the tempo master of plmux
+    # after each stop list. Every field is optional (see the README for the defaults); the Web GUI edits the trains.
+    nozomi: {number: "233", car: "7", seat: reserved} # seat: reserved, non_reserved or green
+    hold_sec: 6 # seconds a stop list that fits stays
+    bpm_sec: 5 # seconds the BPM stays
+    scroll_px_per_sec: 360 # speed of a stop list that does not fit
+    font_path: "" # a Japanese font file; empty = Noto Sans CJK Regular installed by fonts-noto-cjk
